@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cucú · salas para estudiar</title>
+<meta name="description" content="Salas para estudiar en grupo con un pomodoro compartido en tiempo real, chat y tareas.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#EDF1F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F141C" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cucú">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -156,7 +167,7 @@ input[type=range]{width:100%;accent-color:var(--phase)}
 .reactbar #nudgeAll{width:auto;padding:0 12px;border-radius:999px;font-size:14px;font-weight:700;display:flex;gap:6px;align-items:center}
 .keys{color:var(--muted);font-size:13px;margin-top:10px;text-align:center}
 .keys kbd{font:inherit;font-weight:700;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 5px;background:var(--soft)}
-@media (hover:none){.keys{display:none}}
+@media (hover:none),(pointer:coarse){.keys{display:none}}
 .floaters{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .floater{position:absolute;bottom:70px;font-size:30px;animation:rise 2.6s ease-out forwards;display:flex;flex-direction:column;align-items:center}
 .floater small{font-size:11px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 6px;font-family:"Atkinson Hyperlegible",sans-serif}
@@ -407,6 +418,40 @@ body.zen .house{width:min(500px,62vh,90vw)}
 @keyframes swing{0%,100%{transform:rotate(9deg)}50%{transform:rotate(-9deg)}}
 #arc{transition:stroke-dashoffset .25s linear}
 #weightR{transition:transform .25s linear}
+/* ===== celular ===== */
+.topr{display:flex;align-items:center;gap:8px}
+#installBtn{display:flex;align-items:center;gap:6px}
+#installBtn svg{width:16px;height:16px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior-y:none}
+@media (max-width:520px){
+  .wrap{padding:14px 14px 48px}
+  header.top{margin-bottom:14px}
+  /* fase: ocupa el ancho disponible y el botón zen queda al lado, sin pisarse */
+  .cardtop{gap:8px}
+  .cardtop #zenBtn{position:static}
+  .phasepick{flex:1;min-width:0}
+  .phasepick button{flex:1 1 auto;min-width:0;min-height:40px;padding:6px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* pestañas: se deslizan de costado en vez de apretarse */
+  .tablist{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  .tablist::-webkit-scrollbar{display:none}
+  .tablist button{flex:1 0 auto;min-width:62px;min-height:52px;padding:10px 8px;scroll-snap-align:start}
+  /* botones más fáciles de tocar */
+  .btn.small{min-height:40px}
+  .bub{width:52px;height:52px}
+  .reactbar button{width:44px;height:44px}
+  .statuspick button{min-height:48px}
+  /* evita el zoom automático de iOS al escribir */
+  input,select,textarea{font-size:16px}
+}
+@media (max-width:360px){
+  .phasepick button{font-size:12.5px;padding:6px 4px}
+  .brand h1{font-size:23px}
+  #installBtn{padding:8px 10px}
+}
+@media (display-mode:standalone){
+  #installBtn{display:none!important}
+}
 @media (prefers-reduced-motion:reduce){
   .house.running #pend,.clockcard.ping{animation:none}.floater{animation-duration:.01s}
   #door,#birdG,#arc,#weightR,.sky{transition:none}
@@ -426,9 +471,14 @@ body.zen .house{width:min(500px,62vh,90vw)}
       </svg>
       <h1>Cucú</h1><span class="tag">salas para estudiar juntos</span>
     </button>
-    <button class="iconbtn" id="themeBtn" aria-label="Cambiar tema claro u oscuro">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
-    </button>
+    <div class="topr">
+      <button class="btn small ghost hidden" id="installBtn" aria-label="Instalar Cucú como app">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Instalar
+      </button>
+      <button class="iconbtn" id="themeBtn" aria-label="Cambiar tema claro u oscuro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+      </button>
+    </div>
   </header>
   <div class="banner hidden" id="accessBanner" role="status"><b id="bannerTitle"></b><span id="bannerText"></span></div>
 
@@ -816,11 +866,39 @@ import { EMOJI_CATS } from "./emojis.js";
   function denied() { toast("En esta sala solo el anfitrión y los moderadores manejan el reloj"); return false; }
 
   // ================= theme =================
-  const savedTheme = store.get("cucu.theme"); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  // La barra del celular (theme-color) acompaña el tema elegido a mano.
+  const barColor = t => document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+    if (t) { m.removeAttribute("media"); m.content = t === "dark" ? "#0F141C" : "#EDF1F7"; }
+  });
+  const savedTheme = store.get("cucu.theme"); if (savedTheme) { document.documentElement.dataset.theme = savedTheme; barColor(savedTheme); }
   $("themeBtn").onclick = () => {
     const ds = document.documentElement.dataset.theme;
     const dark = ds ? ds === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    const t = dark ? "light" : "dark"; document.documentElement.dataset.theme = t; store.set("cucu.theme", t);
+    const t = dark ? "light" : "dark"; document.documentElement.dataset.theme = t; store.set("cucu.theme", t); barColor(t);
+  };
+
+  // ================= instalar como app (PWA) =================
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn("[Cucú] service worker:", e)));
+  }
+  let installEvt = null;
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").classList.remove("hidden"); });
+  addEventListener("appinstalled", () => { installEvt = null; $("installBtn").classList.add("hidden"); toast("¡Cucú quedó instalada! 🐦"); track("app_instalada"); });
+  // En iPhone no existe el aviso automático: el botón explica cómo hacerlo desde Safari.
+  if (isIOS && !standalone()) $("installBtn").classList.remove("hidden");
+  $("installBtn").onclick = async () => {
+    if (installEvt) {
+      installEvt.prompt();
+      const r = await installEvt.userChoice.catch(() => null);
+      if (r && r.outcome === "accepted") $("installBtn").classList.add("hidden");
+      installEvt = null;
+    } else if (isIOS) {
+      toast("En Safari: tocá Compartir ⬆️ y después “Agregar a inicio”");
+    } else {
+      toast("Abrí el menú del navegador y elegí “Instalar app”");
+    }
   };
 
   // ================= the cuckoo house =================

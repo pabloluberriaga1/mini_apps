@@ -20,6 +20,7 @@
 - **Ideas y bugs y Novedades** en el inicio, como en Parcialito. Las novedades se publican, editan y borran desde el Panel del creador.
 - **Limpieza automática:** las salas sin uso hace 7 días y sin nadie conectado se borran solas.
 - **Modo Zen:** Vista a pantalla completa para eliminar distracciones, con tu lista de tareas al costado (se oculta con el ojo).
+- **Se instala como app (PWA):** en Android aparece el botón **Instalar** arriba; en iPhone, Safari → Compartir → *Agregar a inicio*. Se abre a pantalla completa con su ícono y arranca aunque no haya conexión (en modo "solo este dispositivo").
 - **Serverless y Gratuito:** Funciona en el navegador sin instalaciones, montado sobre **Firebase (Plan Spark)** sin necesidad de tarjeta de crédito.
 
 > **💡 El origen de Cucú:** Nació como una alternativa de rescate durante la época de finales y parciales, cuando las caídas de servidores en plataformas comerciales dejaban colgados a los grupos de estudio.
@@ -36,6 +37,9 @@
 | `public/ideas.js` | Ideas y bugs: tickets, votos y moderación. |
 | `public/tareas.js` | Tareas personales y de la sala. |
 | `public/emojis.js` | Emojis del selector del chat, con palabras para buscarlos. |
+| `public/manifest.webmanifest` | Datos de la app instalable: nombre, íconos, colores. |
+| `public/sw.js` | Service worker: guarda la app para abrirla sin conexión. Si agregás archivos nuevos, sumalos a la lista `APP` y subí `VERSION`. |
+| `public/icons/` | Íconos de la app (192, 512, *maskable* para Android y el de iPhone). |
 | `public/novedades.js` | Novedades iniciales. La primera vez que el creador abre su panel pasan a Firestore; después se publican desde el panel. |
 | `firestore.rules` | Reglas de seguridad para Firestore (salas, privadas, chat, tareas, estadísticas, tickets y novedades). |
 | `firestore.indexes.json` | Índice para la lista de salas públicas. |
@@ -98,6 +102,21 @@ firebase deploy
 Esto publica la página, las reglas de Firestore y de Realtime Database y el índice de la lista de salas. El índice tarda unos minutos en construirse: mientras tanto la lista de salas públicas muestra un error.
 
 > Las salas creadas antes de esta versión no tienen el campo `privada`, así que no aparecen en la lista pública hasta que alguien las use (cualquier cambio en el reloj se lo agrega). Se puede seguir entrando con su código.
+
+---
+
+## 📱 App para el celular (PWA) y Google Play
+
+Cucú ya es una **PWA**: una vez desplegada en Firebase Hosting (que da HTTPS), se puede instalar desde el navegador sin pasar por ninguna tienda. Gratis.
+
+**Para publicarla en Google Play** no hace falta reescribirla: se "envuelve" la web como app de Android (Trusted Web Activity).
+1. Desplegá con `firebase deploy` y verificá que en Chrome del celular aparezca **Instalar**.
+2. Entrá a [PWABuilder](https://www.pwabuilder.com/), pegá la URL de tu Cucú (`https://<tu-proyecto>.web.app`) → **Package for stores** → **Android**. Te da un `.aab` para subir a Play y un `assetlinks.json`.
+3. Copiá ese `assetlinks.json` en `public/.well-known/assetlinks.json` y volvé a desplegar (así Android sabe que la app y la web son tuyas y no muestra la barra del navegador). `firebase.json` ya está preparado para servirlo. **Guardá la clave de firma** que te da PWABuilder: sin ella no podés publicar actualizaciones.
+4. En [Google Play Console](https://play.google.com/console) (cuenta de desarrollador, pago único de 25 USD) creá la app, subí el `.aab`, completá la ficha, la clasificación de contenido, el formulario de **Seguridad de los datos** y el link a una **política de privacidad**.
+5. Las cuentas personales nuevas tienen que hacer antes una **prueba cerrada** con testers (hoy, 12 personas durante 14 días; revisá el requisito vigente en la consola).
+
+Los cambios que despliegues en Firebase se ven también en la app de Play, sin subir una versión nueva.
 
 ---
 
