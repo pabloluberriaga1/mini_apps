@@ -80,6 +80,8 @@ const ui = {
   entrada: $("#entrada"),
   nombreInput: $("#nombre"),
   modoLocal: $("#modo-local"),
+  vSala: $("#v-sala"),
+  pista: $("#pista-toque"),
 };
 
 function formatear(ms) {
@@ -118,6 +120,8 @@ function pintar() {
 
   ui.alternar.textContent = estado?.corriendo ? "Pausar" : (transcurrido(estado, sync.ahora()) > 0 ? "Seguir" : "Arrancar");
   ui.alternar.disabled = !yoPuedo;
+  ui.pista.hidden = !celular.matches || !yoPuedo;
+  ui.pista.textContent = `Tocá la pantalla para ${ui.alternar.textContent.toLowerCase()}`;
   ui.reiniciar.disabled = !yoPuedo;
 
   ui.control.hidden = !soyHost;
@@ -132,6 +136,7 @@ function pintar() {
   } else {
     ui.aviso.textContent = "";
   }
+  if (avisoTemporal) ui.aviso.textContent = avisoTemporal;
 
   ui.gente.replaceChildren(
     ...Object.entries(gente)
@@ -181,12 +186,19 @@ async function iniciar(nombre) {
   await sync.modificarEstado((actual) => actual ? undefined : estadoInicial(clienteId, nombreSala));
   try { sessionStorage.removeItem(claveNombreNuevo(salaId)); } catch {}
   await sync.entrar(nombre);
+  mantenerPantalla();
 
   requestAnimationFrame(tic);
 }
 
 ui.alternar.addEventListener("click", () => hacer("alternar"));
-ui.reiniciar.addEventListener("click", () => hacer("reiniciar"));
+ui.reiniciar.addEventListener("click", (ev) => {
+  // En el celular se reinicia manteniendo apretado (ver abajo). Un click sin
+  // puntero (lector de pantalla, teclado) reinicia directo.
+  if (reinicioHecho) { reinicioHecho = false; return; }
+  if (celular.matches && ev.detail !== 0) return avisar("Mantené apretado Reiniciar para volver a cero");
+  hacer("reiniciar");
+});
 ui.control.addEventListener("click", () => hacer("cambiarControl"));
 ui.tomar.addEventListener("click", () => hacer("tomarHost"));
 
@@ -216,6 +228,88 @@ ui.entrada.addEventListener("submit", (ev) => {
 });
 
 $("#dialogo").addEventListener("cancel", (ev) => ev.preventDefault());
+
+// ---------- Celular ----------
+// Solo en teléfonos: tocar cualquier parte de la pantalla arranca o pausa,
+// Reiniciar se mantiene apretado para no borrar un ensayo por error,
+// y la pantalla no se apaga mientras estás en la sala.
+
+const celular = matchMedia(
+  "(hover: none) and (pointer: coarse) and (max-width: 40rem), (hover: none) and (pointer: coarse) and (max-height: 32rem)"
+);
+function marcarCelular() {
+  document.documentElement.classList.toggle("celular", celular.matches);
+  if (sync) pintar();
+}
+celular.addEventListener("change", marcarCelular);
+marcarCelular();
+
+let avisoTemporal = "";
+let avisoTimer = null;
+function avisar(texto) {
+  avisoTemporal = texto;
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => { avisoTemporal = ""; if (sync) pintar(); }, 2500);
+  ui.aviso.classList.remove("destello");
+  void ui.aviso.offsetWidth; // reinicia la animación
+  ui.aviso.classList.add("destello");
+  if (sync) pintar();
+}
+
+const vibrar = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
+
+let ultimoToque = 0;
+ui.vSala.addEventListener("click", (ev) => {
+  if (!celular.matches || !sync || !estado) return;
+  if (ev.target.closest("button, a, input, dialog")) return;
+  const ahora = performance.now();
+  if (ahora - ultimoToque < 400) return; // un doble toque no arranca y pausa
+  ultimoToque = ahora;
+  if (!puedeControlar(estado, clienteId)) {
+    const nombreHost = gente[estado.hostId]?.nombre || "el host";
+    return avisar(`Solo ${nombreHost} puede manejar el cronómetro`);
+  }
+  hacer("alternar");
+  vibrar(15);
+  ui.reloj.classList.remove("toque");
+  void ui.reloj.offsetWidth;
+  ui.reloj.classList.add("toque");
+});
+
+// Mantener apretado Reiniciar
+const MANTENER_MS = 700;
+let mantenerTimer = null;
+let reinicioHecho = false; // evita que el click al soltar muestre el aviso
+function soltarReiniciar() {
+  clearTimeout(mantenerTimer);
+  mantenerTimer = null;
+  ui.reiniciar.classList.remove("manteniendo");
+}
+ui.reiniciar.addEventListener("pointerdown", (ev) => {
+  if (!celular.matches || ui.reiniciar.disabled) return;
+  ui.reiniciar.setPointerCapture?.(ev.pointerId);
+  ui.reiniciar.classList.add("manteniendo");
+  mantenerTimer = setTimeout(() => {
+    soltarReiniciar();
+    reinicioHecho = true;
+    setTimeout(() => (reinicioHecho = false), 600);
+    hacer("reiniciar");
+    vibrar([20, 40, 20]);
+  }, MANTENER_MS);
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach((t) =>
+  ui.reiniciar.addEventListener(t, () => { if (mantenerTimer) soltarReiniciar(); })
+);
+ui.reiniciar.addEventListener("contextmenu", (ev) => { if (celular.matches) ev.preventDefault(); });
+
+// Que la pantalla no se apague durante el ensayo
+let wakeLock = null;
+async function mantenerPantalla() {
+  if (!celular.matches || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+  if (wakeLock && !wakeLock.released) return;
+  try { wakeLock = await navigator.wakeLock.request("screen"); } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (sync) mantenerPantalla(); });
 
 export function abrirSala(id) {
   salaId = id;

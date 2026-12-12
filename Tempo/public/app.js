@@ -24,5 +24,30 @@ if (!ruta) {
   abrirSala(ruta);
 }
 
+// ---------- Modo claro / oscuro ----------
+// Sin elegir nada sigue al sistema; el botón lo fija y queda guardado.
+
+const botonTema = document.getElementById("tema");
+const sistemaOscuro = matchMedia("(prefers-color-scheme: dark)");
+const esOscuro = () => {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === "dark" : sistemaOscuro.matches;
+};
+function pintarBotonTema() {
+  botonTema.setAttribute("aria-label", esOscuro() ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
+}
+botonTema.addEventListener("click", () => {
+  const t = esOscuro() ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("tempo:tema", t); } catch {}
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    m.removeAttribute("media");
+    m.content = t === "dark" ? "#161A30" : "#E9ECF3";
+  });
+  pintarBotonTema();
+});
+sistemaOscuro.addEventListener("change", pintarBotonTema);
+pintarBotonTema();
+
 // Cada pantalla arranca limpia: cambiar de sala recarga la página.
 window.addEventListener("hashchange", () => location.reload());

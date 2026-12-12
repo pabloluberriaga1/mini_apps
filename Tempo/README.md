@@ -8,6 +8,8 @@ Cronómetro compartido para ensayar en grupo. Se crea una sala, se comparte el l
 - El host elige si **controlan todos** o **solo el host**.
 - Si el host se va, cualquiera puede tomar el control.
 - Atajos: espacio arranca o pausa, R reinicia.
+- **Modo claro u oscuro**: arranca como el sistema; el botón de sol/luna de la barra lo cambia y queda guardado en ese navegador.
+- **En el celular**: tocar cualquier parte de la pantalla arranca o pausa (con una vibración corta), Reiniciar se mantiene apretado para no borrar el ensayo sin querer, los botones quedan abajo al alcance del pulgar, la pantalla no se apaga mientras estás en la sala y, acostado, el reloj ocupa toda la pantalla. En la compu y la tablet no cambia nada.
 - **Ideas y bugs** (`/#ideas`): cualquiera propone mejoras o avisa errores y vota los que le importan.
 
 ## Probar sin configurar nada
@@ -42,7 +44,7 @@ Las reglas dejan crear tickets y votar, pero no editar ni borrar tickets ni toca
 
 | Archivo | Qué hace |
 |---|---|
-| `app.js` | Elige la pantalla según el link: inicio, `#ideas` o una sala. |
+| `app.js` | Elige la pantalla según el link: inicio, `#ideas` o una sala. Botón de modo claro/oscuro. |
 | `inicio.js` | Crear sala, entrar a una y salas recientes. |
 | `sala.js` | Estado de la sala, acciones y UI del cronómetro. |
 | `ideas.js` | Ideas y bugs: formulario, filtros, lista y votos. |
