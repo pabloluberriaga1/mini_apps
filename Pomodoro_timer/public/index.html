@@ -227,6 +227,26 @@ input[type=range]{width:100%;accent-color:var(--phase)}
 .timeline li b{font-variant-numeric:tabular-nums}
 .musiclink{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700;margin-bottom:8px}
 .goalrow{display:flex;gap:8px;align-items:center}
+/* Laboratorio y radio de la sala (experimentos) */
+.labb{font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;background:var(--surface);border:1.5px dashed var(--long)}
+.radio h3{font-size:17px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.radio .exp{font-size:12px;font-weight:700;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:2px 8px}
+.rnow{margin:10px 0;padding:10px 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
+.rnow .rt{font-weight:700;overflow-wrap:anywhere}
+.rnow .rs{font-size:13px;margin-top:2px}
+.rplayer{border-radius:14px;overflow:hidden;margin-bottom:10px;background:#000;min-height:200px}
+.rplayer iframe{display:block;width:100%;height:200px;border:0}
+.rctl{display:flex;gap:6px;flex-wrap:wrap}
+.rvolw{display:flex;align-items:center;gap:10px;font-size:14px}
+.rvolw input{flex:1}
+.radd{display:flex;gap:6px;margin-top:10px}
+.radd input{flex:1;min-width:0}
+.rqueue{margin:0;padding-left:22px;max-height:220px;overflow:auto;font-size:14px}
+.rqueue li{padding:4px 0}
+.rqueue li small{color:var(--muted)}
+.rqueue li .linkbtn{margin-left:6px}
+.rqueue li.empty{list-style:none;margin-left:-22px}
+.radio .rnote{font-size:13px;margin:6px 0 0}
 .goalrow .stepper{flex:none;width:118px}
 
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--surface);padding:11px 18px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
@@ -493,8 +513,8 @@ body{overscroll-behavior-y:none}
     <section id="v-ideas" class="hidden"></section>
     <section id="v-novedades" class="hidden"></section>
     <section id="v-creador" class="hidden">
-      <div class="vhead"><h2>Panel del creador</h2><div class="row"><button class="btn small ghost" id="admRefresh">Actualizar</button><button class="btn small danger" id="admClean">Borrar salas inactivas</button></div></div>
-      <p class="muted vlead">Todas las salas, también las privadas. Podés entrar a cualquiera sin clave, ver su clave y borrarlas. Los tickets se moderan desde Ideas y bugs.</p>
+      <div class="vhead"><h2>Panel del creador</h2><div class="row"><button class="btn small" id="admLab">🧪 Entrar al laboratorio</button><button class="btn small ghost" id="admRefresh">Actualizar</button><button class="btn small danger" id="admClean">Borrar salas inactivas</button></div></div>
+      <p class="muted vlead">Todas las salas, también las privadas. Podés entrar a cualquiera sin clave, ver su clave y borrarlas. Los tickets se moderan desde Ideas y bugs. El <b>laboratorio</b> es una sala privada que solo ves vos: ahí se prueban los experimentos (por ahora, la radio de la sala) antes de activarlos para todos.</p>
       <h3 class="adm-h">Ahora</h3>
       <div class="adm-sum" id="admNow"></div>
       <h3 class="adm-h">Hoy</h3>
@@ -576,6 +596,7 @@ body{overscroll-behavior-y:none}
         <div class="meta" id="roomMeta"></div>
       </div>
       <div class="headr">
+        <span class="labb hidden" id="labBadge" title="Acá se prueban las ideas nuevas antes de publicarlas. Solo la ve el creador.">🧪 Laboratorio</span>
         <span class="lockb hidden" id="lockBadge">🔒 Reloj solo para anfitrión y moderadores</span>
         <div class="codepill"><span class="c" id="roomCode">-----</span><button class="btn small ghost" id="copyBtn">Copiar link</button></div>
       </div>
@@ -623,6 +644,8 @@ body{overscroll-behavior-y:none}
           <h3 style="font-size:17px">Tu estado</h3>
           <div class="statuspick" id="statusPick" role="group" aria-label="Tu estado"></div>
         </section>
+
+        <section class="card radio hidden" id="radioCard" aria-label="Radio de la sala"></section>
 
         <section class="card tabs">
           <div class="tablist" role="tablist">
@@ -792,6 +815,7 @@ import "./firebase-backend.js";
 import { NOVEDADES } from "./novedades.js";
 import { crearIdeas } from "./ideas.js";
 import { crearTareas } from "./tareas.js";
+import { crearRadio } from "./radio.js";
 import { EMOJI_CATS } from "./emojis.js";
 (() => {
   // ================= helpers & state =================
@@ -821,6 +845,16 @@ import { EMOJI_CATS } from "./emojis.js";
   const HOST_BEAT = 40000, HOST_STALE = 120000, HOST_GRACE = 20000, OFFER_MS = 30000, INACTIVA = 7 * 864e5;
   const newCode = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
   const doneToday = d => d.day === today() ? (d.doneToday || 0) : 0;
+  // ================= laboratorio y experimentos =================
+  // El laboratorio es la sala "lab": privada y solo para el creador (las reglas no dejan entrar a nadie más).
+  // Cada experimento nuevo se activa solo ahí (soloLab: true). Cuando está probado, se pasa a soloLab: false
+  // y queda para todas las salas, sin tocar nada más.
+  const LAB_CODE = "lab";
+  const EXPERIMENTOS = {
+    radio: { nombre: "Radio de la sala", soloLab: true }
+  };
+  const esLab = () => !!current && current.code === LAB_CODE;
+  const experimento = k => !!EXPERIMENTOS[k] && !localMode && (!EXPERIMENTOS[k].soloLab || esLab());
   // Eventos para Google Analytics (los ve el creador en la consola de Firebase). Nunca frena la app.
   const track = (name, params) => { try { if (window.claude && window.claude.track) window.claude.track(name, params); } catch (e) {} };
 
@@ -1079,6 +1113,8 @@ import { EMOJI_CATS } from "./emojis.js";
     if (prev.name !== current.data.name) { $("roomName").textContent = current.data.name; rememberRoom(); }
     if (!!prev.tareasSala !== !!current.data.tareasSala || prev.hostId !== current.data.hostId || prev.mods.join() !== current.data.mods.join()) tareas.render();
     render();
+    radio.reloj(current.data);
+    if (prev.lock !== current.data.lock || prev.hostId !== current.data.hostId || prev.mods.join() !== current.data.mods.join()) radio.render();
   }
   async function writeRoom(patch) {
     if (!current) return;
@@ -1353,6 +1389,19 @@ import { EMOJI_CATS } from "./emojis.js";
     } : null,
     alCambiar: () => { syncMyTask(); if (current) presSoon(); }
   });
+  // ================= radio de la sala (experimento) =================
+  const radio = crearRadio({
+    el: $("radioCard"), store, toast, track, ahora: () => now(),
+    uid: () => myId, nick: () => $("myNick").value.trim(),
+    modera: () => isHost() || isMod() || iAmAdmin,
+    bloqueada: () => !!(current && current.data.lock)
+  });
+  // Prende o apaga lo experimental según la sala (se llama al entrar y al salir)
+  function aplicarExperimentos() {
+    $("labBadge").classList.toggle("hidden", !esLab());
+    if (current && db && experimento("radio")) { radio.conectar(db, current.code); radio.reloj(current.data); radio.presentes(presentUids().length); }
+    else radio.desconectar();
+  }
   const anchoMQ = matchMedia("(min-width:1180px)");
   function ubicarTareas() {
     tareas.ubicar(!current ? $("lobbyTasks") : anchoMQ.matches ? $("taskCol") : $("tab-tasks"));
@@ -1769,6 +1818,7 @@ import { EMOJI_CATS } from "./emojis.js";
   // así nadie queda afuera. Después se marca como privada (las reglas exigen que la clave ya exista).
   async function setPrivada(on) {
     if (!current || localMode || !(isHost() || iAmAdmin) || !!current.data.privada === on) return;
+    if (esLab()) return toast("El laboratorio es siempre privado");
     const code = current.code;
     try {
       if (on) {
@@ -1847,7 +1897,7 @@ import { EMOJI_CATS } from "./emojis.js";
   // Borra lo de adentro (lo que se pueda leer) y después la sala. Lo usan el anfitrión,
   // el panel del creador y la limpieza de salas inactivas.
   async function borrarSala(code) {
-    for (const sub of ["chat", "stats", "tareas", "miembros", "secreto"]) {
+    for (const sub of ["chat", "stats", "tareas", "miembros", "secreto", "cola", "musica"]) {
       try { const s = await db.collection(`rooms/${code}/${sub}`).get(); for (const x of s.docs) await db.doc(`rooms/${code}/${sub}/${x.id}`).delete().catch(() => {}); } catch (e) {}
     }
     await db.doc("rooms/" + code).delete();
@@ -1870,6 +1920,8 @@ import { EMOJI_CATS } from "./emojis.js";
   async function enterRoom(code, clave) {
     code = String(code).toLowerCase().trim(); $("joinErr").textContent = "";
     if (!/^[a-z0-9]{3,8}$/.test(code)) { $("joinErr").textContent = "El código tiene letras y números, por ejemplo “k7m2p”."; return; }
+    // El laboratorio no existe para nadie más que el creador
+    if (code === LAB_CODE && (!iAmAdmin || localMode)) { $("joinErr").textContent = `No hay ninguna sala con el código “${code}”.`; return; }
     leaveRoom(true);
     if (localMode) {
       const raw = store.get("cucu.local." + code);
@@ -1893,6 +1945,7 @@ import { EMOJI_CATS } from "./emojis.js";
     myStatsCache = null; chatDocs = []; statsDocs = []; peers = []; nameBook = {}; chatSeen = now();
     showRoom();
     tareas.conectar(db, code);
+    aplicarExperimentos();
     track("sala_entrar", { privada: current.data.privada ? "si" : "no" });
     subs.push(ref.onSnapshot(s => {
       if (!current || current.code !== code) return;
@@ -1932,6 +1985,7 @@ import { EMOJI_CATS } from "./emojis.js";
           peers = ch.peers.slice(); peersReady = true;
           const me = peers.find(p => p.sameTab); if (me) myPeer = me.peer;
           schedulePeople(); namesChanged(); checkHost();
+          radio.presentes(presentUids().length);
         }, () => {}));
         subs.push(named.on("react", m => { const e = m.data && m.data.e; if (EMOJIS.includes(e)) floatEmoji(e, m.isMe ? "" : peerName(m.peer, m.by)); }, () => {}));
         subs.push(named.on("nudge", onNudge, () => {}));
@@ -1971,6 +2025,7 @@ import { EMOJI_CATS } from "./emojis.js";
     if (named) { named.leave().catch(() => {}); named = null; }
     current = null; peers = []; chatDocs = []; statsDocs = []; nameBook = {};
     resetHostState(); cancelReply(); closePops(); tareas.desconectar(); ubicarTareas();
+    radio.desconectar(); $("labBadge").classList.add("hidden");
     setZen(false);
     document.documentElement.style.setProperty("--phase", "var(--focus)");
     document.title = "Cucú · salas para estudiar";
@@ -2288,6 +2343,21 @@ import { EMOJI_CATS } from "./emojis.js";
     });
   }
   $("admRefresh").onclick = renderCreador;
+  // Entra al laboratorio; si no existe (o se borró por inactividad), lo crea
+  $("admLab").onclick = async () => {
+    if (!iAmAdmin || !db) return;
+    $("admLab").disabled = true;
+    try {
+      const ref = db.doc("rooms/" + LAB_CODE);
+      if (!(await ref.get()).exists) {
+        const t = now();
+        await ref.set(norm({ name: "🧪 Laboratorio", goal: "Probar ideas nuevas antes de publicarlas", goalN: 8, focusMin: 25, breakMin: 5, longMin: 15,
+          phase: "focus", dur: 25 * 60000, remaining: 25 * 60000, hostId: myId, hostSeen: t, privada: true, createdAt: t, updatedAt: t, day: today() }));
+      }
+      await enterRoom(LAB_CODE);
+    } catch (e) { toast("No se pudo abrir el laboratorio. ¿Publicaste las reglas nuevas?"); }
+    finally { $("admLab").disabled = false; }
+  };
   $("admClean").onclick = async () => {
     if (!confirm("¿Borrar las salas sin uso hace más de 7 días y sin nadie conectado?")) return;
     const n = await limpiarInactivas(true).catch(() => 0);
@@ -2318,7 +2388,7 @@ import { EMOJI_CATS } from "./emojis.js";
     // ¿Es el creador? (admins/{uid}, se agrega a mano desde la consola de Firebase)
     if (myId) db.doc("admins/" + myId).get().then(s => {
       iAmAdmin = !!s.exists; $("navCreador").classList.toggle("hidden", !iAmAdmin); tareas.render();
-      ideas.refrescar(); if (!current) showView(); if (current) { renderRoomPanel(); renderChat(); schedulePeople(); }
+      ideas.refrescar(); if (!current) showView(); if (current) { renderRoomPanel(); renderChat(); schedulePeople(); radio.render(); }
     }).catch(() => {});
     escucharNovedades();
     db.collection("rooms").where("privada", "==", false).orderBy("updatedAt", "desc").limit(10).onSnapshot(s => {

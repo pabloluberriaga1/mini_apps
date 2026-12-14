@@ -37,6 +37,7 @@
 | `public/ideas.js` | Ideas y bugs: tickets, votos y moderación. |
 | `public/tareas.js` | Tareas personales y de la sala. |
 | `public/emojis.js` | Emojis del selector del chat, con palabras para buscarlos. |
+| `public/radio.js` | Radio de la sala (experimento del laboratorio): cola colaborativa de YouTube sincronizada. |
 | `public/manifest.webmanifest` | Datos de la app instalable: nombre, íconos, colores. |
 | `public/sw.js` | Service worker: guarda la app para abrirla sin conexión. Si agregás archivos nuevos, sumalos a la lista `APP` y subí `VERSION`. |
 | `public/icons/` | Íconos de la app (192, 512, *maskable* para Android y el de iPhone). |
@@ -132,6 +133,41 @@ El ID es por navegador (la sesión es anónima): si usás la app en otro disposi
 
 El panel muestra números del momento (conectados, estudiando, salas con gente) y del día (pomodoros completos, minutos estudiados entre todos, salas usadas y creadas, tickets nuevos), calculados con las 100 salas con actividad más reciente.
 
+## 🧪 Laboratorio (sala de pruebas)
+
+Es una sala igual a las demás, con código `lab`, donde se prueban las ideas nuevas antes de activarlas para todos. **Solo la ve y la usa el creador** (quien tiene su documento en `admins`): las reglas no dejan entrar a nadie más, ni con clave, y no aparece en ninguna lista.
+
+- Se entra desde **Panel del creador → 🧪 Entrar al laboratorio**. Si no existe (o se borró por inactividad), se crea sola.
+- Adentro se ve el cartel **🧪 Laboratorio** al lado del código.
+- Para probar algo colaborativo con más de una persona, abrí la app en otro navegador o dispositivo y agregá ese ID también en `admins` (cada navegador tiene su propio ID).
+
+**Cómo se suma un experimento.** En `index.html`, la lista `EXPERIMENTOS` dice qué está en prueba:
+
+```js
+const EXPERIMENTOS = {
+  radio: { nombre: "Radio de la sala", soloLab: true }
+};
+```
+
+Con `soloLab: true` funciona solo en el laboratorio. Cuando está probado, se cambia a `soloLab: false`, se despliega, y queda para todas las salas. Las reglas de Firestore de cada experimento ya se escriben pensando en todas las salas, así no hay que tocarlas al pasarlo.
+
+> Ojo: el código se despliega para todos, solo que no se activa fuera del laboratorio. Lo que se prueba ahí usa la base de datos real.
+
+### Experimento actual: radio de la sala 🎵
+
+Música de YouTube que suena sincronizada para toda la sala, con una cola colaborativa.
+
+- **Cualquiera agrega temas** pegando el link de un video de YouTube (`youtube.com/watch`, `youtu.be`, `shorts`, YouTube Music). Las listas enteras todavía no.
+- **Todos escuchan el mismo tema en el mismo segundo.** Cada navegador calcula la posición con la hora del servidor y se corrige si se corre más de 2,5 s.
+- **Escuchar es de cada uno:** hasta que tocás **🔊 Escuchar**, YouTube no se carga en tu navegador (ese clic además destraba el audio).
+- **Saltar es por votos:** con más de la mitad de los presentes pasa al siguiente. El anfitrión, los moderadores y el creador saltan directo.
+- **Sigue al pomodoro:** con *Solo mientras estudian* activado, suena con el reloj corriendo en Estudio y se pausa en las pausas. Apagado, suena siempre.
+- **Con el reloj bloqueado**, solo el anfitrión, los moderadores y el creador pausan, pasan de tema y cambian el modo; los demás agregan temas y votan.
+- Si un video no se puede insertar (el dueño lo bloqueó), pasa al siguiente solo.
+- El reproductor queda visible (200 px de alto): las condiciones de YouTube no permiten ocultarlo para usar solo el audio.
+
+Datos: la cola va en `rooms/{código}/cola` y lo que suena en `rooms/{código}/musica/estado`. Archivo: `public/radio.js`.
+
 ## 📊 Analítica (Google Analytics)
 
 Si `firebase-config.js` tiene `measurementId`, la app manda eventos a Google Analytics. Se ven en la consola de Firebase → **Analytics** (tarda hasta 24 h; para verlos al momento, **DebugView**). Con los emuladores (`?emu`) no se manda nada, y si un bloqueador frena Analytics la app sigue igual.
@@ -145,6 +181,7 @@ Si `firebase-config.js` tiene `measurementId`, la app manda eventos a Google Ana
 | `mensaje_chat` | Se manda un mensaje | `respuesta` |
 | `anfitrion_oferta` | Alguien acepta o rechaza ser anfitrión | `decision` |
 | `ticket_creado` / `voto_ticket` | En Ideas y bugs | `tipo` |
+| `radio_tema` / `radio_escuchar` / `radio_saltar` | Radio de la sala (experimento) | `como` (directo o voto) |
 | `novedades_vistas` | Alguien abre una novedad nueva | `version` |
 
 Para usar los datos (`privada`, `minutos`, etc.) en los informes, registralos en **Analytics → Definiciones personalizadas** como dimensiones o métricas.

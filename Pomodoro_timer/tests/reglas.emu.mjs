@@ -200,3 +200,66 @@ test("novedades: las lee cualquiera, las publica el creador", async () => {
   await assertFails(as("yo").doc("novedades/n2").set({ ...n, extra: 1 }));
   await assertSucceeds(as("yo").doc("novedades/n1").delete());
 });
+
+test("laboratorio: solo lo crea, ve y usa el creador", async () => {
+  const lab = sala({ hostId: "yo", privada: true });
+  await assertFails(as("ana").doc("rooms/lab").set({ ...lab, hostId: "ana" }));          // nadie más lo crea
+  await assertFails(as("yo").doc("rooms/lab").set({ ...lab, privada: false }));          // siempre privado
+  await assertSucceeds(as("yo").doc("rooms/lab").set(lab));
+  await assertSucceeds(as("yo").doc("rooms/lab").get());
+  await assertFails(as("ana").doc("rooms/lab").get());
+  await assertFails(as("ana").doc("rooms/lab").update({ goal: "x" }));
+  await assertFails(as("yo").doc("rooms/lab").update({ privada: false }));
+  await assertSucceeds(as("yo").doc("rooms/lab").update({ goal: "probar la radio" }));
+  // Ni con una clave se entra
+  await seed(db => db.doc("rooms/lab/secreto/clave").set({ clave: "abc123" }));
+  await assertFails(as("ana").doc("rooms/lab/miembros/ana").set({ clave: "abc123", at: 1 }));
+  await assertFails(as("ana").collection("rooms/lab/chat").get());
+  await assertFails(as("ana").collection("rooms/lab/cola").get());
+  await assertSucceeds(as("yo").collection("rooms/lab/cola").get());
+});
+
+const tema = (by, over = {}) => ({ vid: "dQw4w9WgXcQ", title: "Un tema", by, nick: "x", at: now, ...over });
+const estado = (over = {}) => ({ cur: null, playing: false, manual: false, offset: 0, startedAt: now, votos: [], modo: "foco", updatedAt: now, ...over });
+const sonando = { id: "c1", vid: "dQw4w9WgXcQ", title: "Un tema", by: "ana", nick: "Ana", dur: 0 };
+
+test("radio: cada uno agrega temas a su nombre, con links válidos", async () => {
+  const c = as("ana").collection("rooms/pub01/cola");
+  await assertSucceeds(c.doc("q1").set(tema("ana")));
+  await assertFails(c.doc("q2").set(tema("beto")));                          // a nombre de otro
+  await assertFails(c.doc("q3").set(tema("ana", { vid: "no es un id" })));
+  await assertFails(c.doc("q4").set(tema("ana", { extra: 1 })));
+  await assertFails(as("ana").doc("rooms/priv1/cola/q5").set(tema("ana")));   // privada sin clave
+  await assertSucceeds(as("beto").doc("rooms/pub01/cola/q1").delete());       // sin bloqueo, cualquiera saca
+});
+
+test("radio: con el reloj bloqueado, saca temas ajenos y maneja la radio solo quien modera", async () => {
+  await seed(async db => {
+    await db.doc("rooms/pub01").update({ lock: true, mods: ["mod"] });
+    await db.doc("rooms/pub01/cola/q1").set(tema("ana"));
+    await db.doc("rooms/pub01/cola/q2").set(tema("ana"));
+    await db.doc("rooms/pub01/musica/estado").set(estado({ cur: sonando, playing: true }));
+  });
+  await assertFails(as("beto").doc("rooms/pub01/cola/q1").delete());
+  await assertSucceeds(as("ana").doc("rooms/pub01/cola/q1").delete());       // el suyo sí
+  await assertSucceeds(as("mod").doc("rooms/pub01/cola/q2").delete());
+  const est = u => as(u).doc("rooms/pub01/musica/estado");
+  await assertFails(est("beto").update({ manual: true, playing: false }));
+  await assertSucceeds(est("mod").update({ manual: true, playing: false }));
+  await assertSucceeds(est("host").update({ modo: "siempre" }));
+  // Votar: solo el propio voto, y de a uno
+  await assertSucceeds(est("beto").update({ votos: arrayUnion("beto"), updatedAt: now + 1 }));
+  await assertFails(est("beto").update({ votos: ["beto", "carla", "dani"] }));
+  await assertFails(est("carla").update({ votos: arrayUnion("dani") }));
+});
+
+test("radio: el estado tiene que tener la forma correcta", async () => {
+  const est = as("ana").doc("rooms/pub01/musica/estado");
+  await assertSucceeds(est.set(estado()));
+  await assertSucceeds(est.set(estado({ cur: sonando, playing: true })));
+  await assertFails(est.set(estado({ modo: "fiesta" })));
+  await assertFails(est.set(estado({ cur: { ...sonando, vid: "javascript:alert(1)" } })));
+  await assertFails(est.set(estado({ extra: true })));
+  await assertFails(as("ana").doc("rooms/pub01/musica/otro").set(estado()));
+  await assertFails(as("ana").doc("rooms/priv1/musica/estado").set(estado()));
+});

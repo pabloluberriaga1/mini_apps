@@ -9,7 +9,10 @@ rules_version = '2';
 //  - con el reloj bloqueado, solo anfitrión y moderadores lo manejen,
 //  - mientras se estudia no se pueda escribir en el chat (si el anfitrión lo activó),
 //  - cada persona escriba solo sus propias estadísticas y mensajes,
-//  - una sala inactiva hace 7 días la pueda borrar cualquiera (no hay servidor que limpie).
+//  - una sala inactiva hace 7 días la pueda borrar cualquiera (no hay servidor que limpie),
+//  - el laboratorio (la sala "lab", donde se prueban los experimentos) solo lo vea y use el creador,
+//  - en la radio de la sala, cada uno agregue sus temas y vote solo por sí mismo; con el reloj
+//    bloqueado, solo anfitrión, moderadores y creador pasen de tema, pausen o cambien el modo.
 // El creador de la app es quien tiene un documento en admins/{uid} (se crea a mano desde la consola).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -44,9 +47,13 @@ service cloud.firestore {
     }
     function sala(code) { return get(/databases/$(database)/documents/rooms/$(code)).data; }
     function esMiembro(code) { return exists(/databases/$(database)/documents/rooms/$(code)/miembros/$(me())); }
+    // El laboratorio: sala de pruebas del creador. Nadie más la ve, ni con clave.
+    function esLab(code) { return code == 'lab'; }
     function puedeVer(code, r) {
-      return signedIn() && (r.get('privada', false) != true || r.get('hostId', null) == me() || esMiembro(code) || isAdmin());
+      return signedIn() && (esLab(code) ? isAdmin()
+        : (r.get('privada', false) != true || r.get('hostId', null) == me() || esMiembro(code) || isAdmin()));
     }
+    function moderaSala(code) { return isAdmin() || esHostDe(sala(code)) || me() in sala(code).get('mods', []); }
     function esHostDe(r) { return signedIn() && r.get('hostId', null) == me(); }
 
     match /rooms/{code} {
@@ -61,12 +68,13 @@ service cloud.firestore {
       }
 
       // Si la sala no existe se deja ver (para avisar "no hay ninguna sala con ese código").
-      allow get: if signedIn() && (resource == null || puedeVer(code, resource.data));
+      allow get: if signedIn() && (esLab(code) ? isAdmin() : (resource == null || puedeVer(code, resource.data)));
       // La lista del inicio solo trae salas públicas (la consulta tiene que filtrar privada == false).
       allow list: if signedIn() && (isAdmin() || resource.data.privada == false);
 
       allow create: if signedIn()
         && code.matches('^[a-z0-9]{3,8}$')
+        && (!esLab(code) || (isAdmin() && request.resource.data.get('privada', false) == true))
         && roomOk(request.resource.data)
         && request.resource.data.get('hostId', null) in [null, me()]
         && (request.resource.data.get('privada', false) == false || request.resource.data.get('hostId', null) == me());
@@ -74,6 +82,7 @@ service cloud.firestore {
       allow update: if signedIn()
         && puedeVer(code, resource.data)
         && roomOk(request.resource.data)
+        && (!esLab(code) || request.resource.data.get('privada', false) == true)
         // Pública ↔ privada: solo el anfitrión o el creador, y para hacerla privada tiene que existir la clave
         && (igual('privada', false)
             || ((isAdmin() || esHostDe(resource.data))
@@ -103,7 +112,7 @@ service cloud.firestore {
       // Quién entró a una sala privada: para anotarse hay que mandar la clave correcta.
       match /miembros/{uid} {
         allow read: if signedIn() && (me() == uid || isAdmin() || esHostDe(sala(code)));
-        allow create: if signedIn() && me() == uid
+        allow create: if signedIn() && me() == uid && !esLab(code)
           && request.resource.data.keys().hasOnly(['clave', 'at'])
           && request.resource.data.clave == get(/databases/$(database)/documents/rooms/$(code)/secreto/clave).data.clave;
         allow delete: if signedIn() && (me() == uid || isAdmin() || esHostDe(sala(code)) || inactiva(sala(code)));
@@ -160,6 +169,52 @@ service cloud.firestore {
           || (cambia(['orden']) && request.resource.data.orden is number && modera()));
         allow delete: if signedIn() && (resource.data.by == me() || isAdmin() || esHostDe(sala(code))
           || me() in sala(code).get('mods', []) || inactiva(sala(code)));
+      }
+
+      // Radio de la sala (experimento): cola de temas. Cualquiera de la sala agrega a su nombre.
+      // Sacan un tema: quien lo puso, quien modera, o cualquiera si el reloj no está bloqueado
+      // (pasar al siguiente también lo saca de la cola).
+      match /cola/{id} {
+        allow read: if puedeVer(code, sala(code));
+        allow create: if puedeVer(code, sala(code))
+          && request.resource.data.keys().hasOnly(['vid', 'title', 'by', 'nick', 'at'])
+          && request.resource.data.by == me()
+          && request.resource.data.vid is string && request.resource.data.vid.matches('^[A-Za-z0-9_-]{11}$')
+          && request.resource.data.title is string && request.resource.data.title.size() <= 150
+          && optStr(request.resource.data, 'nick', 30)
+          && request.resource.data.at is number;
+        allow delete: if signedIn() && (inactiva(sala(code)) || (puedeVer(code, sala(code))
+          && (resource.data.by == me() || moderaSala(code) || sala(code).get('lock', false) != true)));
+      }
+
+      // Radio de la sala: lo que suena (un solo documento, "estado").
+      match /musica/{d} {
+        function curOk(c) {
+          return c == null || (c is map && c.keys().hasOnly(['id', 'vid', 'title', 'by', 'nick', 'dur'])
+            && okStr(c.id, 40) && c.vid is string && c.vid.matches('^[A-Za-z0-9_-]{11}$')
+            && c.get('title', '') is string && c.get('title', '').size() <= 150
+            && c.get('nick', '') is string && c.get('nick', '').size() <= 30
+            && c.get('by', '') is string && c.get('dur', 0) is number);
+        }
+        function estadoOk(e) {
+          return e.keys().hasOnly(['cur', 'playing', 'manual', 'offset', 'startedAt', 'votos', 'modo', 'updatedAt'])
+            && curOk(e.get('cur', null)) && e.playing is bool && e.manual is bool
+            && e.offset is number && e.startedAt is number && e.updatedAt is number
+            && e.votos is list && e.votos.size() <= 50 && e.modo in ['foco', 'siempre'];
+        }
+        // Votar para saltar: solo se agrega el propio voto
+        function soloMiVoto() {
+          let antes = resource.data.votos;
+          let despues = request.resource.data.votos;
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votos', 'updatedAt'])
+            && !(me() in antes) && (me() in despues) && despues.hasAll(antes) && despues.size() == antes.size() + 1;
+        }
+        function manejaRadio() { return sala(code).get('lock', false) != true || moderaSala(code); }
+        allow read: if puedeVer(code, sala(code));
+        allow create: if d == 'estado' && puedeVer(code, sala(code)) && manejaRadio() && estadoOk(request.resource.data);
+        allow update: if d == 'estado' && puedeVer(code, sala(code)) && estadoOk(request.resource.data)
+          && (manejaRadio() || soloMiVoto());
+        allow delete: if signedIn() && (isAdmin() || esHostDe(sala(code)) || inactiva(sala(code)));
       }
 
       match /stats/{uid} {
