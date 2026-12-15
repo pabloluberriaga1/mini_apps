@@ -4,10 +4,10 @@
 // - Fuentes y el SDK de Firebase (URLs con versión, no cambian) se sirven desde la caché.
 // - Firestore, Realtime Database y el inicio de sesión nunca pasan por la caché.
 // Cambiá VERSION cuando agregues o renombres archivos de la lista APP.
-const VERSION = "cucu-v2";
+const VERSION = "cucu-v3";
 const APP = [
   "./", "./index.html", "./manifest.webmanifest",
-  "./firebase-backend.js", "./firebase-config.js", "./novedades.js", "./ideas.js", "./tareas.js", "./emojis.js",
+  "./firebase-backend.js", "./firebase-config.js", "./novedades.js", "./ideas.js", "./tareas.js", "./emojis.js", "./radio.js",
   "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"
 ];
 const ESTATICOS = /^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;

@@ -14,3 +14,8 @@ export const firebaseConfig = {
 // Opcional: clave de GIPHY (developers.giphy.com) para buscar GIFs en el chat.
 // Sin clave, en el chat se puede pegar el link de un GIF de GIPHY o Tenor.
 export const giphyKey = "";
+
+// Opcional: clave de la YouTube Data API v3 para pedir temas por nombre o artista en la radio de la sala.
+// Se crea en Google Cloud (APIs y servicios > Credenciales) y conviene restringirla por sitio web (referrer).
+// Sin clave, en la radio se pega el link del video de YouTube.
+export const youtubeKey = "";

@@ -241,6 +241,38 @@ body.resizing{cursor:col-resize;user-select:none}
 .musiclink{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700;margin-bottom:8px}
 .goalrow{display:flex;gap:8px;align-items:center}
 .goalrow .stepper{flex:none;width:118px}
+/* Radio de la sala */
+/* Mini reproductor fijo abajo a la izquierda: cerrado es una píldora discreta; abierto, un panel chico. Solo audio. */
+.radio{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:15;width:max-content;max-width:min(320px,calc(100vw - 28px));background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.14);opacity:.88;transition:opacity .2s}
+.radio:hover,.radio:focus-within,.radio.abierta{opacity:1}
+.radio.abierta{width:min(320px,calc(100vw - 28px));border-radius:18px}
+.rbar{display:flex;align-items:center;gap:4px;padding:3px}
+.rtoggle,.rlisten{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--ink);font-size:16px;cursor:pointer;line-height:1}
+.rtoggle:hover,.rlisten:hover,.rtoggle:focus-visible,.rlisten:focus-visible{background:var(--soft)}
+.rlisten.on{background:var(--soft)}
+.rmini{flex:1;min-width:0;max-width:200px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.rbody{padding:4px 12px 12px;max-height:min(64vh,460px);overflow:auto}
+.rnow{margin:4px 0 8px}
+.rnow .rt{font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.rnow .rs{font-size:12px;margin-top:2px}
+.rplayer{position:fixed;left:-9999px;top:0;width:200px;height:200px;overflow:hidden;pointer-events:none}
+.rctl{display:flex;gap:6px;flex-wrap:wrap}
+.rvolw{display:flex;align-items:center;gap:10px;font-size:13px;margin:10px 0 0}
+.rvolw input{flex:1}
+.radio .toggle{margin-top:8px;font-size:13px}
+.radd{display:flex;gap:6px;margin-top:10px}
+.radd input{flex:1;min-width:0}
+.rres{margin:8px 0 0;padding:0;list-style:none;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rres li+li{border-top:1px solid var(--line)}
+.rpick{display:block;width:100%;text-align:left;background:var(--soft);color:var(--ink);border:0;padding:9px 12px;font:inherit;font-size:14px;cursor:pointer;overflow-wrap:anywhere}
+.rpick:hover,.rpick:focus-visible{background:var(--line)}
+.rpick small{color:var(--muted)}
+.rqueue{margin:10px 0 0;padding-left:22px;max-height:150px;overflow:auto;font-size:13px}
+.rqueue li{padding:4px 0}
+.rqueue li small{color:var(--muted)}
+.rqueue li .linkbtn{margin-left:6px}
+.rqueue li.empty{list-style:none;margin-left:-22px}
+@media (max-width:700px){.radio{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--surface);padding:11px 18px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -882,6 +914,7 @@ body{overscroll-behavior-y:none}
     </div>
   </main>
 </div>
+<section class="radio hidden" id="radioCard" aria-label="Radio de la sala"></section>
 <button class="btn ghost zenexit" id="zenExit">Salir del modo zen</button>
 <aside class="zentasks" id="zenTasks" aria-label="Tus tareas">
   <button class="iconbtn" id="zenEye" type="button"></button>
@@ -928,6 +961,7 @@ import "./firebase-backend.js";
 import { NOVEDADES } from "./novedades.js";
 import { crearIdeas } from "./ideas.js";
 import { crearTareas } from "./tareas.js";
+import { crearRadio } from "./radio.js";
 import { EMOJI_CATS } from "./emojis.js";
 (() => {
   // ================= helpers & state =================
@@ -1274,6 +1308,8 @@ import { EMOJI_CATS } from "./emojis.js";
     if (prev.name !== current.data.name) { $("roomName").textContent = current.data.name; rememberRoom(); }
     if (!!prev.tareasSala !== !!current.data.tareasSala || prev.hostId !== current.data.hostId || prev.mods.join() !== current.data.mods.join()) tareas.render();
     render();
+    radio.reloj(current.data);
+    if (prev.lock !== current.data.lock || prev.hostId !== current.data.hostId || prev.mods.join() !== current.data.mods.join()) radio.render();
   }
   async function writeRoom(patch) {
     if (!current) return;
@@ -1712,6 +1748,15 @@ import { EMOJI_CATS } from "./emojis.js";
       activas: !!current.data.tareasSala, modera: isHost() || isMod() || iAmAdmin, nombre: nameOf
     } : null,
     alCambiar: () => { syncMyTask(); if (current) presSoon(); }
+  });
+  // ================= radio de la sala =================
+  // Cola colaborativa de YouTube sincronizada para toda la sala (ver radio.js). Solo con la sala conectada a Firebase.
+  const radio = crearRadio({
+    el: $("radioCard"), store, toast, track, ahora: () => now(),
+    uid: () => myId, nick: () => $("myNick").value.trim(),
+    modera: () => isHost() || isMod() || iAmAdmin,
+    bloqueada: () => !!(current && current.data.lock),
+    claveBusqueda: () => (window.claude && window.claude.youtubeKey) || ""
   });
   const anchoMQ = matchMedia("(min-width:1180px)");
   // Ancho de las columnas de la sala, elegido arrastrando el espacio entre ellas (ver "ancho de las columnas")
@@ -2339,6 +2384,7 @@ import { EMOJI_CATS } from "./emojis.js";
     myStatsCache = null; chatDocs = []; statsDocs = []; peers = []; nameBook = {}; chatSeen = now();
     showRoom();
     tareas.conectar(db, code);
+    if (!localMode && db) { radio.conectar(db, code); radio.reloj(current.data); radio.presentes(presentUids().length); }
     track("sala_entrar", { privada: current.data.privada ? "si" : "no" });
     subs.push(ref.onSnapshot(s => {
       if (!current || current.code !== code) return;
@@ -2381,6 +2427,7 @@ import { EMOJI_CATS } from "./emojis.js";
           peers = ch.peers.slice(); peersReady = true;
           const me = peers.find(p => p.sameTab); if (me) myPeer = me.peer;
           schedulePeople(); namesChanged(); checkHost();
+          radio.presentes(presentUids().length);
         }, () => {}));
         subs.push(named.on("react", m => { const e = m.data && m.data.e; if (EMOJIS.includes(e)) floatEmoji(e, m.isMe ? "" : peerName(m.peer, m.by)); }, () => {}));
         subs.push(named.on("nudge", onNudge, () => {}));
@@ -2416,7 +2463,7 @@ import { EMOJI_CATS } from "./emojis.js";
     subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
     if (named) { named.leave().catch(() => {}); named = null; }
     current = null; peers = []; chatDocs = []; statsDocs = []; nameBook = {}; marks = [];
-    resetHostState(); cancelReply(); closePops(); tareas.desconectar(); ubicarTareas();
+    resetHostState(); cancelReply(); closePops(); tareas.desconectar(); radio.desconectar(); ubicarTareas();
     setZen(false);
     document.documentElement.style.setProperty("--phase", "var(--focus)");
     document.title = "Cucú · salas para estudiar";

@@ -137,7 +137,15 @@ function makeDb(c) {
     get: path => tx.get(fsDoc(c.fs, path)).then(docSnap),
     update: (path, data) => { tx.update(fsDoc(c.fs, path), data); }
   })));
-  return { doc: p => new DocRef(p), collection: p => new Query(p), transaction, arrayUnion, arrayRemove, now: c.now };
+  // Transaccion con DocRef (la usa la radio): fn recibe { get, set, update, delete } que trabajan con los mismos DocRef de db.doc().
+  // Si otro escribio en el medio, Firestore la reintenta sola (por eso fn no tiene que tener efectos afuera).
+  const tx = fn => W(runTransaction(c.fs, t => fn({
+    get: d => t.get(d.r).then(docSnap),
+    set: (d, data, opts) => { t.set(d.r, clean(data), opts || {}); },
+    update: (d, data) => { t.update(d.r, data); },
+    delete: d => { t.delete(d.r); }
+  })));
+  return { doc: p => new DocRef(p), collection: p => new Query(p), transaction, tx, arrayUnion, arrayRemove, now: c.now };
 }
 
 // ---------- room (Realtime Database) ----------
@@ -235,6 +243,7 @@ const cache = {};
 export const claude = {
   track,
   giphyKey: typeof cfgMod.giphyKey === "string" ? cfgMod.giphyKey : "",
+  youtubeKey: typeof cfgMod.youtubeKey === "string" ? cfgMod.youtubeKey : "",
   use(name) {
     if (!(name in cache)) {
       cache[name] = init()
