@@ -242,36 +242,67 @@ body.resizing{cursor:col-resize;user-select:none}
 .goalrow{display:flex;gap:8px;align-items:center}
 .goalrow .stepper{flex:none;width:118px}
 /* Radio de la sala */
-/* Mini reproductor fijo abajo a la izquierda: cerrado es una píldora discreta; abierto, un panel chico. Solo audio. */
-.radio{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:15;width:max-content;max-width:min(320px,calc(100vw - 28px));background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.14);opacity:.88;transition:opacity .2s}
+/* Mini reproductor fijo abajo a la izquierda: cerrado es una píldora discreta; abierto, un panel chico. Solo audio.
+   Íconos de línea, sin bordes en los botones: lo único sólido es el play/pausa. */
+.radio{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:15;width:max-content;max-width:min(320px,calc(100vw - 28px));background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.10);opacity:.9;transition:opacity .2s}
 .radio:hover,.radio:focus-within,.radio.abierta{opacity:1}
-.radio.abierta{width:min(320px,calc(100vw - 28px));border-radius:18px}
-.rbar{display:flex;align-items:center;gap:4px;padding:3px}
-.rtoggle,.rlisten{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--ink);font-size:16px;cursor:pointer;line-height:1}
-.rtoggle:hover,.rlisten:hover,.rtoggle:focus-visible,.rlisten:focus-visible{background:var(--soft)}
-.rlisten.on{background:var(--soft)}
-.rmini{flex:1;min-width:0;max-width:200px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
-.rbody{padding:4px 12px 12px;max-height:min(64vh,460px);overflow:auto}
-.rnow{margin:4px 0 8px}
-.rnow .rt{font-weight:700;font-size:15px;overflow-wrap:anywhere}
-.rnow .rs{font-size:12px;margin-top:2px}
+.radio.abierta{width:min(340px,calc(100vw - 28px));border-radius:22px}
+.rbar{display:flex;align-items:center;gap:2px;padding:4px}
+.rtoggle,.rlisten{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.rtoggle:hover,.rlisten:hover,.rtoggle:focus-visible,.rlisten:focus-visible{background:var(--soft);color:var(--ink)}
+.rlisten.on{color:var(--focus)}
+.rmini{flex:1;min-width:0;max-width:210px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;font-variant-numeric:tabular-nums}
+.rbody{padding:2px 16px 14px;max-height:min(70vh,520px);overflow:auto}
+.rnow{margin:6px 0 14px}
+.rnow .rt{font-weight:650;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.rnow .rs{font-size:12px;margin-top:3px}
+.rprog{height:2px;border-radius:99px;background:var(--line);margin-top:12px;overflow:hidden}
+.rprog i{display:block;height:100%;width:0;background:var(--focus);transition:width 1s linear}
 .rplayer{position:fixed;left:-9999px;top:0;width:200px;height:200px;overflow:hidden;pointer-events:none}
-.rctl{display:flex;gap:6px;flex-wrap:wrap}
-.rvolw{display:flex;align-items:center;gap:10px;font-size:13px;margin:10px 0 0}
-.rvolw input{flex:1}
-.radio .toggle{margin-top:8px;font-size:13px}
-.radd{display:flex;gap:6px;margin-top:10px}
-.radd input{flex:1;min-width:0}
-.rres{margin:8px 0 0;padding:0;list-style:none;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.rres li+li{border-top:1px solid var(--line)}
-.rpick{display:block;width:100%;text-align:left;background:var(--soft);color:var(--ink);border:0;padding:9px 12px;font:inherit;font-size:14px;cursor:pointer;overflow-wrap:anywhere}
-.rpick:hover,.rpick:focus-visible{background:var(--line)}
-.rpick small{color:var(--muted)}
-.rqueue{margin:10px 0 0;padding-left:22px;max-height:150px;overflow:auto;font-size:13px}
-.rqueue li{padding:4px 0}
-.rqueue li small{color:var(--muted)}
-.rqueue li .linkbtn{margin-left:6px}
-.rqueue li.empty{list-style:none;margin-left:-22px}
+.rctl{display:flex;gap:4px;align-items:center;margin-bottom:12px}
+.rico{flex:none;min-width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 9px;border-radius:999px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
+.rico:hover:not(:disabled),.rico:focus-visible{background:var(--soft);color:var(--ink)}
+.rico:disabled{opacity:.35;cursor:default}
+.rctl .rpause{width:40px;height:40px;padding:0;background:var(--ink);color:var(--surface)}
+.rctl .rpause:hover:not(:disabled),.rctl .rpause:focus-visible{background:var(--ink);color:var(--surface);opacity:.85}
+.rv{font-variant-numeric:tabular-nums}
+.rctl .rvol{flex:1;min-width:0}
+.radd{position:relative}
+.radd .t{width:100%;box-sizing:border-box;border:0;background:var(--soft);color:var(--ink);border-radius:999px;padding:10px 14px 10px 38px;font-size:14px}
+.radd .t:focus{outline:none;box-shadow:0 0 0 2px var(--focus)}
+.rlupa{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);display:flex;pointer-events:none}
+.rlupa svg{width:16px;height:16px}
+.radio.oculta{display:none!important}
+.rres{margin:8px 0 0;padding:4px;list-style:none;background:var(--soft);border-radius:16px;max-height:200px;overflow:auto}
+.rpick{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;padding:9px 10px;border-radius:12px;font:inherit;font-size:13.5px;line-height:1.35;cursor:pointer;overflow-wrap:anywhere}
+.rpick:hover,.rpick:focus-visible{background:var(--surface)}
+.rpick .rm{display:inline-block;width:1.4em;color:var(--muted)}
+.rpick.ok{opacity:.55;cursor:default}
+.rpick.ok .rm{color:var(--focus);font-weight:700}
+.rpick small{display:block;color:var(--muted);font-size:11.5px;margin-left:1.4em}
+.rqhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 4px;font-size:12px}
+.rqn{color:var(--muted)}
+.rclear{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:4px 8px;border-radius:999px;cursor:pointer}
+.rclear svg{width:14px;height:14px}
+.rclear:hover,.rclear:focus-visible{background:var(--soft);color:var(--danger)}
+.rqueue{margin:0;padding:0;list-style:none;max-height:min(240px,32vh);overflow:auto}
+.rqueue li.rit{display:flex;align-items:center;gap:12px;padding:7px 4px 7px 6px;border-radius:12px}
+.rqueue li.rit:hover,.rqueue li.rit:focus-within{background:var(--soft)}
+.rqueue .rn{flex:none;width:1.2em;text-align:center;font-size:11.5px;color:var(--muted);opacity:.7;font-variant-numeric:tabular-nums}
+.rqueue .rtx{flex:1;min-width:0}
+.rqueue .rtt{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rqueue .rnk{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rqueue .rnk:empty{display:none}
+.rqueue .ra{flex:none;display:flex}
+.rx{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);padding:0;cursor:pointer}
+.rx svg{width:15px;height:15px}
+.rx:hover,.rx:focus-visible{background:var(--line);color:var(--ink)}
+.rx.rdel:hover,.rx.rdel:focus-visible{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+@media (hover:hover){.rqueue .ra{opacity:0;transition:opacity .15s}.rqueue li.rit:hover .ra,.rqueue li.rit:focus-within .ra{opacity:1}}
+.rqueue li.empty{padding:10px 6px;color:var(--muted);font-size:13px}
+.rqueue li.mas{text-align:center;padding-top:6px}
+.rmas{border:0;background:var(--soft);color:var(--muted);font:inherit;font-size:12px;padding:5px 14px;border-radius:999px;cursor:pointer}
+.rmas:hover,.rmas:focus-visible{color:var(--ink)}
 @media (max-width:700px){.radio{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--surface);padding:11px 18px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
@@ -772,7 +803,7 @@ body{overscroll-behavior-y:none}
           <button id="nudgeAll" aria-label="Avisar a toda la sala">🔔 <span>Avisar a todos</span></button>
         </div>
         <div class="zennow hidden" id="zenNow"></div>
-        <div class="keys"><kbd>Espacio</kbd> arrancar o pausar · <span class="kpom"><kbd>S</kbd> saltar · </span><span class="kcron"><kbd>P</kbd> parcial · </span><kbd>Mayús</kbd>+<kbd>R</kbd> reiniciar · <kbd>Z</kbd> modo zen</div>
+        <div class="keys"><kbd>Espacio</kbd> arrancar o pausar · <span class="kpom"><kbd>S</kbd> saltar · </span><span class="kcron"><kbd>P</kbd> parcial · </span><kbd>Mayús</kbd>+<kbd>R</kbd> reiniciar · <kbd>Z</kbd> modo zen · <kbd>R</kbd> radio</div>
         <div class="floaters" id="floaters"></div>
         <div class="err" id="roomErr"></div>
       </section>
@@ -1631,7 +1662,14 @@ import { EMOJI_CATS } from "./emojis.js";
     else if (e.key === "R" && e.shiftKey) reset();   // Mayús+R: así no se reinicia la sala por un toque sin querer
     else if ((e.key === "p" || e.key === "P") && isCron(current.data)) cronMarca("parcial");
     else if (e.key === "z" || e.key === "Z") setZen(!document.body.classList.contains("zen"));
+    else if (e.key === "r" || e.key === "R") radio.alternar();   // R: abre o cierra la radio (Mayús+R reinicia, ver arriba)
   });
+  // En el celular la radio se esconde mientras escribís (chat, nombre…) para no tapar el teclado ni los campos
+  document.addEventListener("focusin", e => {
+    if (!matchMedia("(max-width:700px)").matches || !e.target.matches || !e.target.matches("input,textarea")) return;
+    if (!$("radioCard").contains(e.target)) $("radioCard").classList.add("oculta");
+  });
+  document.addEventListener("focusout", () => $("radioCard").classList.remove("oculta"));
   // El link de una sala privada lleva la clave, así quien lo recibe entra directo.
   const roomLink = () => location.origin + location.pathname + "?sala=" + current.code + (current.data.privada && current.clave ? "&clave=" + encodeURIComponent(current.clave) : "");
   async function copyLink() { if (current && current.data.privada && !localMode) await loadClave(); const link = roomLink(); try { await navigator.clipboard.writeText(link); toast(current.data.privada ? "Link con clave copiado: pasalo solo a tu grupo" : "Link de la sala copiado"); } catch (e) { toast(link); } }
