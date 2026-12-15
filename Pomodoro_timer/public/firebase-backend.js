@@ -16,7 +16,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/fireba
 import { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import {
   getFirestore, doc as fsDoc, collection as fsCol, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc,
-  connectFirestoreEmulator, onSnapshot, query as fsQuery, where as fsWhere, orderBy as fsOrderBy, limit as fsLimit, arrayUnion, arrayRemove
+  connectFirestoreEmulator, onSnapshot, query as fsQuery, where as fsWhere, orderBy as fsOrderBy, limit as fsLimit, arrayUnion, arrayRemove, runTransaction
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import {
   getDatabase, ref, get as rtGet, set as rtSet, remove as rtRemove, push as rtPush, onValue, onChildAdded,
@@ -120,7 +120,15 @@ function makeDb(c) {
     add(data) { return W(addDoc(fsCol(c.fs, this.path), clean(data)).then(r => new DocRef(r.path))); }
     onSnapshot(next, error) { return onSnapshot(this.q(), s => next(qSnap(s)), e => error && error(wrapErr(e))); }
   }
-  return { doc: p => new DocRef(p), collection: p => new Query(p), arrayUnion, arrayRemove, now: c.now };
+  // Transacción: fn recibe { get, set, update, delete } que trabajan con los mismos DocRef de db.doc().
+  // Si otro escribió en el medio, Firestore la reintenta sola (por eso fn no tiene que tener efectos afuera).
+  const tx = fn => W(runTransaction(c.fs, t => fn({
+    get: d => t.get(d.r).then(docSnap),
+    set: (d, data, opts) => { t.set(d.r, clean(data), opts || {}); },
+    update: (d, data) => { t.update(d.r, data); },
+    delete: d => { t.delete(d.r); }
+  })));
+  return { doc: p => new DocRef(p), collection: p => new Query(p), tx, arrayUnion, arrayRemove, now: c.now };
 }
 
 // ---------- room (Realtime Database) ----------
