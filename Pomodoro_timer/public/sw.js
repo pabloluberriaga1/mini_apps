@@ -7,7 +7,7 @@
 const VERSION = "cucu-v2";
 const APP = [
   "./", "./index.html", "./manifest.webmanifest",
-  "./firebase-backend.js", "./firebase-config.js", "./novedades.js", "./ideas.js", "./tareas.js", "./emojis.js", "./radio.js",
+  "./firebase-backend.js", "./firebase-config.js", "./novedades.js", "./ideas.js", "./tareas.js", "./emojis.js",
   "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"
 ];
 const ESTATICOS = /^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
@@ -19,6 +19,15 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+// Tocar un aviso (fin de bloque) abre Cucú o vuelve a la ventana que ya estaba abierta.
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    const w = cs.find(c => "focus" in c);
+    return w ? w.focus() : self.clients.openWindow("./");
+  }));
 });
 
 self.addEventListener("fetch", e => {

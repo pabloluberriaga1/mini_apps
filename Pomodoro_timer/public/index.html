@@ -21,7 +21,7 @@
 <style>
 :root{
   --bg:#EDF1F7; --surface:#FFFFFF; --ink:#18202E; --muted:#5C677A; --line:#D7DEE8; --soft:#F4F6FA;
-  --focus:#2B4C7E; --break:#3F8F63; --long:#7653B0; --bird:#F4B731; --beak:#E0761F; --danger:#B4423A; --afk:#9AA4B4;
+  --focus:var(--acento,#2B4C7E); --break:var(--brk,#3F8F63); --long:var(--lng,#7653B0); --bird:#F4B731; --beak:#E0761F; --danger:#B4423A; --afk:#9AA4B4;
   --phase:var(--focus); --onphase:#FFFFFF;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
@@ -29,12 +29,12 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#0F141C; --surface:#18202B; --ink:#E9EEF5; --muted:#97A3B6; --line:#2A3544; --soft:#141B24;
-    --focus:#86A9E6; --break:#7FCB98; --long:#BBA0EA; --bird:#F7C64F; --beak:#F09A4A; --danger:#E07A72; --afk:#5E6878; --onphase:#0F141C;
+    --focus:var(--acento-d,#86A9E6); --break:var(--brk-d,#7FCB98); --long:var(--lng-d,#BBA0EA); --bird:#F7C64F; --beak:#F09A4A; --danger:#E07A72; --afk:#5E6878; --onphase:#0F141C;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0F141C; --surface:#18202B; --ink:#E9EEF5; --muted:#97A3B6; --line:#2A3544; --soft:#141B24;
-  --focus:#86A9E6; --break:#7FCB98; --long:#BBA0EA; --bird:#F7C64F; --beak:#F09A4A; --danger:#E07A72; --afk:#5E6878; --onphase:#0F141C;
+  --focus:var(--acento-d,#86A9E6); --break:var(--brk-d,#7FCB98); --long:var(--lng-d,#BBA0EA); --bird:#F7C64F; --beak:#F09A4A; --danger:#E07A72; --afk:#5E6878; --onphase:#0F141C;
 }
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
@@ -54,6 +54,7 @@ a{color:var(--phase)}
 .banner{display:flex;flex-direction:column;gap:2px;background:color-mix(in srgb,var(--bird) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--bird) 55%,var(--line));border-radius:16px;padding:12px 16px;margin:-4px 0 18px;font-size:15px}
 .banner b{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:17px}
 .wrap{max-width:1180px;margin:0 auto;padding:18px 18px 56px}
+.wrap:has(#room:not(.hidden)){max-width:1600px}
 
 header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
 .brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 6px 4px 0;border-radius:12px}
@@ -123,18 +124,26 @@ input[type=range]{width:100%;accent-color:var(--phase)}
 .lockb{font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
 .codepill{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 6px 6px 14px}
 .codepill .c{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:20px;letter-spacing:.22em}
-.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);gap:20px;align-items:start}
+/* Columnas de la sala: --tw (tareas) y --sw (chat y gente) cambian arrastrando el espacio entre columnas */
+.stage{--tw:clamp(240px,17vw,320px);--sw:clamp(340px,26vw,440px);position:relative;display:grid;grid-template-columns:minmax(0,1fr) min(var(--sw),45%);gap:20px;align-items:start}
 .stage>*{min-width:0}
 .taskcol{display:none}
-@media (min-width:1180px){.stage{grid-template-columns:250px minmax(0,1fr) minmax(320px,350px)}.taskcol{display:block;position:sticky;top:16px}#tasksTabBtn{display:none}}
+@media (min-width:1180px){.stage{grid-template-columns:min(var(--tw),28%) minmax(0,1fr) min(var(--sw),45%)}.taskcol{display:block;position:sticky;top:16px}.stage:not(.sin-tareas) #tasksTabBtn{display:none}
+  .stage.sin-tareas{grid-template-columns:minmax(0,1fr) min(var(--sw),45%)}.stage.sin-tareas .taskcol{display:none}}
 @media (max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.gutter{position:absolute;top:0;bottom:0;width:20px;cursor:col-resize;touch-action:none;z-index:2}
+.gutter::after{content:"";position:absolute;left:9px;top:14px;bottom:14px;width:2px;border-radius:2px;transition:background .15s}
+.gutter:hover::after,.gutter:focus-visible::after,.gutter.drag::after{background:color-mix(in srgb,var(--phase) 70%,transparent)}
+.gutter:focus-visible{outline:none}
+body.resizing{cursor:col-resize;user-select:none}
+@media (max-width:900px){.gutter{display:none}}
 .goalrow input{min-width:0}
 @media (max-width:420px){.reactbar .sep{display:none}}
 .clockcard{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:16px 16px 20px;display:flex;flex-direction:column;align-items:center;overflow:hidden}
 .clockcard.ping{animation:ping .9s ease-out 2}
 @keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bird) 80%,transparent)}100%{box-shadow:0 0 0 22px transparent}}
 .cardtop{width:100%;display:flex;justify-content:center;align-items:center;position:relative}
-.cardtop #zenBtn{position:absolute;right:0}
+.cardtop #zenBtn{position:absolute;right:14px;top:14px}
 .phasepick{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:14px;border:1px solid var(--line)}
 .phasepick button{border:0;background:transparent;border-radius:10px;padding:8px 13px;font-size:14px;color:var(--muted);font-weight:700}
 .phasepick button[aria-pressed="true"]{background:var(--phase);color:var(--onphase)}
@@ -187,6 +196,9 @@ input[type=range]{width:100%;accent-color:var(--phase)}
 .tabpanel{padding:16px 18px 18px}
 .tabpanel h4{font-size:15px;font-weight:700;margin:16px 0 8px}
 .tabpanel h4:first-child{margin-top:0}
+/* Ajustes muestra Sala/Tiempos y Sonidos juntos: sin el hueco de padding entre los dos */
+#tab-room:not(.hidden){padding-bottom:0}
+#tab-room:not(.hidden) + #tab-sound:not(.hidden){padding-top:0}
 
 .chatlist{height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px;overscroll-behavior:contain}
 .msg{max-width:88%;align-self:flex-start}
@@ -199,18 +211,19 @@ input[type=range]{width:100%;accent-color:var(--phase)}
 .chatform input{flex:1}
 
 .people{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.people li{display:flex;gap:11px;align-items:center;padding:8px;border-radius:14px}
+.people li{display:flex;flex-wrap:wrap;gap:6px 11px;align-items:center;padding:8px;border-radius:14px}
 .people li.me{background:var(--soft)}
 .av{position:relative;width:40px;height:40px;flex:none}
 .av img{width:40px;height:40px;border-radius:50%;display:block;background:var(--soft)}
 .av::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2.5px solid var(--sc,var(--focus))}
 .av .se{position:absolute;right:-6px;bottom:-4px;font-size:14px;background:var(--surface);border-radius:50%;width:20px;height:20px;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}
-.people .pb{flex:1;min-width:0}
+/* Si el texto queda con menos de 150px, los botones bajan a otra línea en vez de partirlo letra por letra */
+.people .pb{flex:1 1 150px;min-width:0}
 .people .who{font-weight:700;font-size:15px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .pill{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--phase);color:var(--onphase)}
 .pill.alt{background:transparent;color:var(--muted);border:1px solid var(--line)}
 .people .task{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
-.people .acts{display:flex;gap:4px;flex:none}
+.people .acts{display:flex;gap:4px;flex:none;margin-left:auto}
 .people .acts button{border:1px solid var(--line);background:var(--surface);border-radius:10px;height:32px;min-width:32px;padding:0 8px;font-size:13px}
 
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -227,26 +240,6 @@ input[type=range]{width:100%;accent-color:var(--phase)}
 .timeline li b{font-variant-numeric:tabular-nums}
 .musiclink{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700;margin-bottom:8px}
 .goalrow{display:flex;gap:8px;align-items:center}
-/* Laboratorio y radio de la sala (experimentos) */
-.labb{font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;background:var(--surface);border:1.5px dashed var(--long)}
-.radio h3{font-size:17px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.radio .exp{font-size:12px;font-weight:700;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:2px 8px}
-.rnow{margin:10px 0;padding:10px 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
-.rnow .rt{font-weight:700;overflow-wrap:anywhere}
-.rnow .rs{font-size:13px;margin-top:2px}
-.rplayer{border-radius:14px;overflow:hidden;margin-bottom:10px;background:#000;min-height:200px}
-.rplayer iframe{display:block;width:100%;height:200px;border:0}
-.rctl{display:flex;gap:6px;flex-wrap:wrap}
-.rvolw{display:flex;align-items:center;gap:10px;font-size:14px}
-.rvolw input{flex:1}
-.radd{display:flex;gap:6px;margin-top:10px}
-.radd input{flex:1;min-width:0}
-.rqueue{margin:0;padding-left:22px;max-height:220px;overflow:auto;font-size:14px}
-.rqueue li{padding:4px 0}
-.rqueue li small{color:var(--muted)}
-.rqueue li .linkbtn{margin-left:6px}
-.rqueue li.empty{list-style:none;margin-left:-22px}
-.radio .rnote{font-size:13px;margin:6px 0 0}
 .goalrow .stepper{flex:none;width:118px}
 
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--surface);padding:11px 18px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
@@ -263,6 +256,8 @@ input[type=range]{width:100%;accent-color:var(--phase)}
 .lockrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:15px}
 .lockrow small{display:block;color:var(--muted);font-size:13px}
 .foot{color:var(--muted);font-size:12px;margin-top:28px;text-align:center}
+.credito a{color:inherit;text-decoration:underline;text-underline-offset:2px;padding:6px 2px}
+.credito{margin-bottom:8px}
 .foot code{font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
 .linkbtn{border:0;background:none;padding:0;color:var(--phase);text-decoration:underline;font-size:inherit}
 textarea.t{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);font:inherit;color:inherit;resize:vertical}
@@ -422,6 +417,7 @@ body.zen .zentasks.has{display:block;position:fixed;left:16px;top:calc(16px + en
 body.zen .zenexit{display:block}
 body.zen header.top,body.zen .roomhead,body.zen .side,body.zen .phasepick,body.zen #zenBtn,body.zen .controls,body.zen .bubbles,body.zen .reactbar,body.zen .keys,body.zen .ctrlnote{display:none!important}
 body.zen .stage{grid-template-columns:1fr}
+body.zen .gutter{display:none}
 body.zen .clockcard{min-height:calc(100vh - 60px);justify-content:center;background:transparent;border-color:transparent}
 body.zen .house{width:min(500px,62vh,90vw)}
 
@@ -476,6 +472,74 @@ body{overscroll-behavior-y:none}
   .house.running #pend,.clockcard.ping{animation:none}.floater{animation-duration:.01s}
   #door,#birdG,#arc,#weightR,.sky{transition:none}
 }
+/* Cronómetro (modo de la sala) */
+.cronbox{text-align:center;margin:4px 0 8px}
+.cronTime{font-size:clamp(46px,9vw,76px);font-weight:700;line-height:1.05;color:var(--focus);font-variant-numeric:tabular-nums}
+.cronSub{font-size:14px;color:var(--muted);margin-top:2px}
+.cronhead{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px}
+.cronhead h3{margin:0;font-size:20px}
+.cronico{width:46px;height:46px;flex:none}
+.cronBelow{width:100%;margin-top:14px;text-align:left}
+#clockcard:not(.modo-cron) #cronParcial{display:none!important}
+.cronCols{display:block}
+.cronCols h4{margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.cronFoot{display:flex;justify-content:flex-end;margin-top:12px}
+@media (max-width:620px){.cronCols{grid-template-columns:1fr}}
+.cronMarks{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.cronlist{list-style:none;padding:0;margin:10px 0 0;max-height:190px;overflow:auto;text-align:left;font-size:14px}
+.cronlist li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.cronlist .cm-t{font-variant-numeric:tabular-nums;font-weight:600}
+.cronlist .cm-tr,.cronlist .cm-who{color:var(--muted);font-size:13px}
+.cronlist .cm-nota{flex-basis:100%;font-size:13px;font-style:italic}
+.cronlist .cm-edit{margin-left:auto}
+.cronlist .cm-empty{color:var(--muted);border:0}
+.cronAct{margin-top:8px}
+.cronAct h4{margin:10px 0 4px}
+.kcron{display:none}
+#clockcard.modo-cron .kcron{display:inline}
+#clockcard.modo-cron .kpom{display:none}
+#clockcard.modo-cron #roomSlot,#clockcard.modo-cron .phasepick,#clockcard.modo-cron #dots,#clockcard.modo-cron #goalBox,#clockcard.modo-cron #bubbles,#clockcard.modo-cron #skipBtn,#clockcard.modo-cron #zenNow{display:none!important}
+.hbtns{display:flex;gap:8px;align-items:center}
+.palwrap{position:relative}
+.swatch{width:18px;height:18px;border-radius:50%;background:var(--focus);box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--line)}
+.palpop{position:absolute;right:0;top:calc(100% + 8px);width:min(280px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 14px 40px -16px rgba(0,0,0,.35);z-index:20;text-align:left}
+.palpop h4{margin:0 0 8px}
+.modosw{margin:0 0 8px;justify-content:center}
+#room.modo-cron .pomo-only{display:none!important}
+.ajhead{font-size:16px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#tab-sound + #tab-room{margin-top:18px;padding-top:6px}
+.ajgrp{border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 0 10px;background:var(--surface)}
+.ajgrp>summary{cursor:pointer;list-style:none;font-weight:700;font-size:15px;padding:12px 0;display:flex;align-items:center;justify-content:space-between}
+.ajgrp>summary::-webkit-details-marker{display:none}
+.ajgrp>summary::after{content:"▾";color:var(--muted);transition:transform .2s}
+.ajgrp[open]>summary::after{transform:rotate(180deg)}
+.ajgrp[open]{padding-bottom:12px}
+.ajgrp>summary:focus-visible{outline:2px solid var(--phase);outline-offset:4px;border-radius:6px}
+/* ===== celular: novedades de Cucú (cronómetro, paleta, ajustes) ===== */
+.hbtns #installBtn{flex:none}
+@media (max-width:520px){
+  .wrap{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:max(48px,env(safe-area-inset-bottom))}
+  .hbtns{gap:6px}
+  /* la paleta se abre como hoja centrada y no se sale de la pantalla */
+  .palwrap{position:static}
+  .palpop{position:fixed;left:12px;right:12px;top:64px;width:auto;max-height:calc(100dvh - 90px);overflow:auto}
+  /* cronómetro */
+  .cronTime{font-size:clamp(40px,15vw,64px)}
+  .cronMarks .btn{flex:1 1 40%;min-height:44px}
+  .cronlist{max-height:160px}
+  .cronlist .cm-edit{min-height:36px}
+  .cronFoot .btn{width:100%}
+  /* ajustes agrupados: zona de toque cómoda */
+  .ajgrp>summary{min-height:48px}
+  .ajgrp{padding:0 12px}
+  .iconbtn{min-width:44px;min-height:44px}
+  .tbtn{min-width:36px;min-height:36px}
+  .tgrip{opacity:.7}
+}
+@media (max-width:360px){
+  .cronMarks .btn{flex-basis:100%}
+  .palpop{left:8px;right:8px}
+}
 </style>
 </head>
 <body>
@@ -491,10 +555,21 @@ body{overscroll-behavior-y:none}
       </svg>
       <h1>Cucú</h1><span class="tag">salas para estudiar juntos</span>
     </button>
-    <div class="topr">
+    <div class="hbtns">
       <button class="btn small ghost hidden" id="installBtn" aria-label="Instalar Cucú como app">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Instalar
       </button>
+      <div class="palwrap">
+        <button class="iconbtn" id="paletteBtn" aria-label="Color de la app" aria-expanded="false" aria-controls="palettePop" title="Color de la app"><span class="swatch" aria-hidden="true"></span></button>
+        <div class="palpop hidden" id="palettePop" role="dialog" aria-label="Color de la app">
+          <h4>Color de la app</h4>
+          <div class="chips" id="paletaFases" role="group" aria-label="Qué color cambiar" style="margin-bottom:8px"></div>
+          <div class="chips" id="paletaChips"></div>
+          <div class="row" style="margin-top:8px"><label for="paletaColor" style="font-size:14px;color:var(--muted)">Otro color</label><input type="color" id="paletaColor" aria-label="Otro color de acento"></div>
+          <p class="muted" id="paletaNote" style="font-size:13px;margin:6px 0 0"></p>
+          <button type="button" class="btn small ghost" id="paletaReset" style="margin-top:8px">Volver a los colores originales</button>
+        </div>
+      </div>
       <button class="iconbtn" id="themeBtn" aria-label="Cambiar tema claro u oscuro">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
       </button>
@@ -513,8 +588,8 @@ body{overscroll-behavior-y:none}
     <section id="v-ideas" class="hidden"></section>
     <section id="v-novedades" class="hidden"></section>
     <section id="v-creador" class="hidden">
-      <div class="vhead"><h2>Panel del creador</h2><div class="row"><button class="btn small" id="admLab">🧪 Entrar al laboratorio</button><button class="btn small ghost" id="admRefresh">Actualizar</button><button class="btn small danger" id="admClean">Borrar salas inactivas</button></div></div>
-      <p class="muted vlead">Todas las salas, también las privadas. Podés entrar a cualquiera sin clave, ver su clave y borrarlas. Los tickets se moderan desde Ideas y bugs. El <b>laboratorio</b> es una sala privada que solo ves vos: ahí se prueban los experimentos (por ahora, la radio de la sala) antes de activarlos para todos.</p>
+      <div class="vhead"><h2>Panel del creador</h2><div class="row"><button class="btn small ghost" id="admRefresh">Actualizar</button><button class="btn small danger" id="admClean">Borrar salas inactivas</button></div></div>
+      <p class="muted vlead">Todas las salas, también las privadas. Podés entrar a cualquiera sin clave, ver su clave y borrarlas. Los tickets se moderan desde Ideas y bugs.</p>
       <h3 class="adm-h">Ahora</h3>
       <div class="adm-sum" id="admNow"></div>
       <h3 class="adm-h">Hoy</h3>
@@ -552,7 +627,7 @@ body{overscroll-behavior-y:none}
         <label class="f">Quién puede entrar</label>
         <div class="chips" id="newVis" role="group" aria-label="Visibilidad de la sala">
           <button type="button" class="chip" data-vis="pub" aria-pressed="true">🌐 Pública</button>
-          <button type="button" class="chip" data-vis="priv" aria-pressed="false">🔒 Privada</button>
+          <button type="button" class="chip" data-vis="priv" aria-pressed="false">🔒 Con clave</button>
         </div>
         <p class="muted" id="newVisNote" style="font-size:13px;margin:6px 0 0">Aparece en la lista de salas públicas y entra cualquiera con el código.</p>
         <div style="margin-top:18px"><button class="btn" id="createBtn">Crear sala</button></div>
@@ -585,6 +660,7 @@ body{overscroll-behavior-y:none}
       </div>
     </div>
     </div>
+    <p class="foot credito">Hecho por <a href="https://github.com/pabloluberriaga1" target="_blank" rel="noopener">Pablo Luberriaga</a> · También: <a href="https://tempo-740b2.web.app" target="_blank" rel="noopener">Tempo</a> · <a href="https://parcialito-d8c34.web.app" target="_blank" rel="noopener">Parcialito</a></p>
     <p class="foot hidden" id="foot">ID de este navegador: <code id="myIdTxt"></code> <button class="linkbtn" id="copyId">copiar</button></p>
   </main>
 
@@ -596,7 +672,10 @@ body{overscroll-behavior-y:none}
         <div class="meta" id="roomMeta"></div>
       </div>
       <div class="headr">
-        <span class="labb hidden" id="labBadge" title="Acá se prueban las ideas nuevas antes de publicarlas. Solo la ve el creador.">🧪 Laboratorio</span>
+        <div class="chips modosw" id="modoChips" role="group" aria-label="Modo de la sala">
+          <button type="button" class="chip" data-modo="pomodoro">🍅 Pomodoro</button>
+          <button type="button" class="chip" data-modo="cronometro">⏱ Cronómetro</button>
+        </div>
         <span class="lockb hidden" id="lockBadge">🔒 Reloj solo para anfitrión y moderadores</span>
         <div class="codepill"><span class="c" id="roomCode">-----</span><button class="btn small ghost" id="copyBtn">Copiar link</button></div>
       </div>
@@ -619,12 +698,39 @@ body{overscroll-behavior-y:none}
           <div class="gt"><span id="goalTxt"></span><b id="goalNum"></b></div>
           <div class="bar"><i id="goalBar"></i></div>
         </div>
+        <div class="cronbox hidden" id="cronBox" aria-label="Cronómetro">
+          <div class="cronhead">
+            <svg class="cronico" viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="32" cy="38" r="21" fill="var(--surface)" stroke="var(--phase)" stroke-width="3"/>
+              <path d="M32 38V25M32 38l7 5" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+              <circle cx="32" cy="38" r="2" fill="var(--ink)"/>
+              <ellipse cx="32" cy="13" rx="9" ry="7" fill="var(--bird)"/>
+              <path d="M40 11.5 47 14 40 16.5z" fill="var(--phase)"/>
+              <circle cx="35.5" cy="11" r="1.6" fill="var(--ink)"/>
+            </svg>
+            <h3>Cronómetro</h3>
+          </div>
+          <div class="cronTime" id="cronTime">00:00.0</div>
+          <div class="cronSub" id="cronSub"></div>
+        </div>
         <div class="controls">
           <button class="round" id="resetBtn" aria-label="Reiniciar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
           <button class="play" id="playBtn" aria-label="Arrancar"><svg id="playIco" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
           <button class="round" id="skipBtn" aria-label="Saltar fase"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l10-7zM17 5h2.5v14H17z"/></svg></button>
+          <button class="btn ghost" id="cronParcial" type="button" aria-label="Marcar parcial">⏱ Parcial <kbd>P</kbd></button>
         </div>
         <div class="ctrlnote" id="ctrlNote"></div>
+        <div class="cronBelow hidden" id="cronBelow">
+          <div class="cronCols">
+            <section>
+              <h4>Parciales</h4>
+              <ol class="cronlist" id="cronMarks" aria-label="Parciales"></ol>
+            </section>
+          </div>
+          <div class="cronFoot">
+            <button class="btn small ghost" id="cronCsv" type="button">Descargar vueltas (CSV)</button>
+          </div>
+        </div>
         <div class="bubbles" id="bubbles"></div>
         <div class="reactbar" id="reactbar" role="group" aria-label="Reacciones y avisos">
           <button data-e="👏" aria-label="Aplausos">👏</button><button data-e="🔥" aria-label="Fuego">🔥</button>
@@ -634,7 +740,7 @@ body{overscroll-behavior-y:none}
           <button id="nudgeAll" aria-label="Avisar a toda la sala">🔔 <span>Avisar a todos</span></button>
         </div>
         <div class="zennow hidden" id="zenNow"></div>
-        <div class="keys"><kbd>Espacio</kbd> arrancar o pausar · <kbd>S</kbd> saltar · <kbd>R</kbd> reiniciar · <kbd>Z</kbd> modo zen</div>
+        <div class="keys"><kbd>Espacio</kbd> arrancar o pausar · <span class="kpom"><kbd>S</kbd> saltar · </span><span class="kcron"><kbd>P</kbd> parcial · </span><kbd>Mayús</kbd>+<kbd>R</kbd> reiniciar · <kbd>Z</kbd> modo zen</div>
         <div class="floaters" id="floaters"></div>
         <div class="err" id="roomErr"></div>
       </section>
@@ -645,16 +751,13 @@ body{overscroll-behavior-y:none}
           <div class="statuspick" id="statusPick" role="group" aria-label="Tu estado"></div>
         </section>
 
-        <section class="card radio hidden" id="radioCard" aria-label="Radio de la sala"></section>
-
         <section class="card tabs">
           <div class="tablist" role="tablist">
             <button role="tab" data-tab="chat" aria-selected="true"><span class="ic">💬</span>Chat<span class="badge hidden" id="chatBadge"></span></button>
             <button role="tab" data-tab="tasks" id="tasksTabBtn"><span class="ic">✅</span>Tareas</button>
             <button role="tab" data-tab="people"><span class="ic">👥</span><span id="peopleTabLbl">Gente</span></button>
             <button role="tab" data-tab="hist"><span class="ic">📈</span>Historial</button>
-            <button role="tab" data-tab="sound"><span class="ic">🎧</span>Sonido</button>
-            <button role="tab" data-tab="room"><span class="ic">⚙️</span>Sala</button>
+            <button role="tab" data-tab="ajustes"><span class="ic">⚙️</span>Ajustes</button>
           </div>
 
           <div class="tabpanel" id="tab-chat" role="tabpanel">
@@ -709,7 +812,48 @@ body{overscroll-behavior-y:none}
             <p class="muted" style="font-size:13px;margin:10px 0 0">Una racha suma cuando completás un bloque de estudio entero en estado “Concentrado”. Se corta si el bloque se salta o se reinicia.</p>
           </div>
 
+          <div class="tabpanel hidden" id="tab-room" role="tabpanel">
+            <details class="ajgrp" open><summary>🏠 Sala</summary>
+            <h4>Nombre de la sala</h4>
+            <div class="row" style="flex-wrap:nowrap">
+              <input class="t" id="nameInput" maxlength="40" placeholder="Nombre de la sala" style="flex:1;min-width:0">
+              <button class="btn small" id="nameSave">Guardar</button>
+            </div>
+            <h4>Quién puede entrar</h4>
+            <div class="chips" id="roomVis" role="group" aria-label="Visibilidad de la sala">
+              <button type="button" class="chip" data-vis="pub">🌐 Pública</button>
+              <button type="button" class="chip" data-vis="priv">🔒 Con clave</button>
+            </div>
+            <p class="muted" id="roomVisNote" style="font-size:13px;margin:6px 0 0"></p>
+            <div class="secret hidden" id="privBox" style="margin-top:8px">🔒 Clave: <code id="claveTxt">······</code><span class="row" style="margin-left:auto"><button class="btn small ghost hidden" id="newClaveBtn">Cambiar clave</button><button class="btn small ghost" id="copyClave">Copiar link con clave</button></span></div>
+            <h4>Permisos</h4>
+            <label class="toggle"><span>Solo el anfitrión y los moderadores manejan el reloj<small id="hostLine"></small></span><input type="checkbox" class="sw" id="lockSw"></label>
+            <label class="toggle"><span>Chat en silencio mientras estudian<small>Solo se puede escribir en las pausas o con el reloj parado. Lo cambia el anfitrión.</small></span><input type="checkbox" class="sw" id="silenceSw"></label>
+            <label class="toggle"><span>Tareas de la sala<small>Una lista compartida: cualquiera agrega y tacha. Lo cambia el anfitrión.</small></span><input type="checkbox" class="sw" id="tasksSw"></label>
+            <p class="muted" style="font-size:13px;margin:4px 0 0">El anfitrión puede nombrar moderadores y pasarle su lugar a otra persona desde la pestaña Gente. Si el anfitrión se va, la sala le ofrece el lugar a quien esté hace más tiempo.</p>
+            <div style="margin-top:16px"><button class="btn small danger" id="delRoom">Borrar sala</button></div>
+            </details>
+            <details class="ajgrp pomo-only"><summary>⏱ Tiempos</summary>
+            <div class="pomo-only">
+            <h4>Meta de la sala</h4>
+            <div class="goalrow">
+              <input class="t" id="goalInput" maxlength="80" placeholder="Ej: Terminar la guía 3">
+              <div class="stepper"><div class="lab">Pomodoros</div><div class="ctl"><button type="button" id="gMinus" aria-label="Menos pomodoros">−</button><output id="gN">8</output><button type="button" id="gPlus" aria-label="Más pomodoros">+</button></div></div>
+            </div>
+            <div style="margin-top:10px"><button class="btn small" id="goalSave">Guardar meta</button></div>
+            <h4>Inicio automático</h4>
+            <label class="toggle"><span>Arrancar las pausas solas</span><input type="checkbox" class="sw" id="autoBreak"></label>
+            <label class="toggle"><span>Arrancar el estudio solo después de la pausa</span><input type="checkbox" class="sw" id="autoFocus"></label>
+            <h4>Tiempos</h4>
+            <div class="chips" id="roomPresets"></div>
+            <div class="steppers" id="roomSteps" style="margin-top:10px"></div>
+            <div style="margin-top:10px"><button class="btn small" id="saveDur">Guardar tiempos</button></div>
+            </div>
+            </details>
+          </div>
+
           <div class="tabpanel hidden" id="tab-sound" role="tabpanel">
+            <details class="ajgrp"><summary>🎧 Sonidos</summary>
             <h4>Sonido al terminar un bloque</h4>
             <div class="chips" id="endSounds"></div>
             <label class="f" for="vol">Volumen de avisos</label>
@@ -728,41 +872,10 @@ body{overscroll-behavior-y:none}
             <h4>Avisos</h4>
             <label class="toggle"><span>Avisos del sistema<small>Te avisa aunque la pestaña esté minimizada</small></span><input type="checkbox" class="sw" id="notifySw"></label>
             <div class="muted" id="notifyNote" style="font-size:13px"></div>
+            <label class="toggle"><span>Mantener la pantalla encendida<small>Mientras el reloj corre y Cucú está abierta. Así el celular no te saca de la sala.</small></span><input type="checkbox" class="sw" id="wakeSw"></label>
+            </details>
           </div>
 
-          <div class="tabpanel hidden" id="tab-room" role="tabpanel">
-            <h4>Nombre de la sala</h4>
-            <div class="row" style="flex-wrap:nowrap">
-              <input class="t" id="nameInput" maxlength="40" placeholder="Nombre de la sala" style="flex:1;min-width:0">
-              <button class="btn small" id="nameSave">Guardar</button>
-            </div>
-            <h4>Quién puede entrar</h4>
-            <div class="chips" id="roomVis" role="group" aria-label="Visibilidad de la sala">
-              <button type="button" class="chip" data-vis="pub">🌐 Pública</button>
-              <button type="button" class="chip" data-vis="priv">🔒 Privada</button>
-            </div>
-            <p class="muted" id="roomVisNote" style="font-size:13px;margin:6px 0 0"></p>
-            <div class="secret hidden" id="privBox" style="margin-top:8px">🔒 Clave: <code id="claveTxt">······</code><span class="row" style="margin-left:auto"><button class="btn small ghost hidden" id="newClaveBtn">Cambiar clave</button><button class="btn small ghost" id="copyClave">Copiar link con clave</button></span></div>
-            <h4>Meta de la sala</h4>
-            <div class="goalrow">
-              <input class="t" id="goalInput" maxlength="80" placeholder="Ej: Terminar la guía 3">
-              <div class="stepper"><div class="lab">Pomodoros</div><div class="ctl"><button type="button" id="gMinus" aria-label="Menos pomodoros">−</button><output id="gN">8</output><button type="button" id="gPlus" aria-label="Más pomodoros">+</button></div></div>
-            </div>
-            <div style="margin-top:10px"><button class="btn small" id="goalSave">Guardar meta</button></div>
-            <h4>Inicio automático</h4>
-            <label class="toggle"><span>Arrancar las pausas solas</span><input type="checkbox" class="sw" id="autoBreak"></label>
-            <label class="toggle"><span>Arrancar el estudio solo después de la pausa</span><input type="checkbox" class="sw" id="autoFocus"></label>
-            <h4>Tiempos</h4>
-            <div class="chips" id="roomPresets"></div>
-            <div class="steppers" id="roomSteps" style="margin-top:10px"></div>
-            <div style="margin-top:10px"><button class="btn small" id="saveDur">Guardar tiempos</button></div>
-            <h4>Permisos</h4>
-            <label class="toggle"><span>Solo el anfitrión y los moderadores manejan el reloj<small id="hostLine"></small></span><input type="checkbox" class="sw" id="lockSw"></label>
-            <label class="toggle"><span>Chat en silencio mientras estudian<small>Solo se puede escribir en las pausas o con el reloj parado. Lo cambia el anfitrión.</small></span><input type="checkbox" class="sw" id="silenceSw"></label>
-            <label class="toggle"><span>Tareas de la sala<small>Una lista compartida: cualquiera agrega y tacha. Lo cambia el anfitrión.</small></span><input type="checkbox" class="sw" id="tasksSw"></label>
-            <p class="muted" style="font-size:13px;margin:4px 0 0">El anfitrión puede nombrar moderadores y pasarle su lugar a otra persona desde la pestaña Gente. Si el anfitrión se va, la sala le ofrece el lugar a quien esté hace más tiempo.</p>
-            <div style="margin-top:16px"><button class="btn small danger" id="delRoom">Borrar sala</button></div>
-          </div>
         </section>
         <button class="btn ghost" id="leaveBtn">Salir de la sala</button>
       </aside>
@@ -815,7 +928,6 @@ import "./firebase-backend.js";
 import { NOVEDADES } from "./novedades.js";
 import { crearIdeas } from "./ideas.js";
 import { crearTareas } from "./tareas.js";
-import { crearRadio } from "./radio.js";
 import { EMOJI_CATS } from "./emojis.js";
 (() => {
   // ================= helpers & state =================
@@ -842,41 +954,36 @@ import { EMOJI_CATS } from "./emojis.js";
   const now = () => db && db.now ? db.now() : Date.now();
   const remainingMs = d => !d ? 0 : d.running ? Math.max(0, d.endsAt - now()) : d.remaining;
   const newClave = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
-  const HOST_BEAT = 40000, HOST_STALE = 120000, HOST_GRACE = 20000, OFFER_MS = 30000, INACTIVA = 7 * 864e5;
+  const HOST_BEAT = 40000, HOST_STALE = 120000, HOST_GRACE = 20000, OFFER_MS = 30000, INACTIVA = 864e5;
   const newCode = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
   const doneToday = d => d.day === today() ? (d.doneToday || 0) : 0;
-  // ================= laboratorio y experimentos =================
-  // El laboratorio es la sala "lab": privada y solo para el creador (las reglas no dejan entrar a nadie más).
-  // Cada experimento nuevo se activa solo ahí (soloLab: true). Cuando está probado, se pasa a soloLab: false
-  // y queda para todas las salas, sin tocar nada más.
-  const LAB_CODE = "lab";
-  const EXPERIMENTOS = {
-    radio: { nombre: "Radio de la sala", soloLab: true }
-  };
-  const esLab = () => !!current && current.code === LAB_CODE;
-  const experimento = k => !!EXPERIMENTOS[k] && !localMode && (!EXPERIMENTOS[k].soloLab || esLab());
   // Eventos para Google Analytics (los ve el creador en la consola de Firebase). Nunca frena la app.
   const track = (name, params) => { try { if (window.claude && window.claude.track) window.claude.track(name, params); } catch (e) {} };
 
   let db = null, room = null, user = null, myId = null, iAmAdmin = false;
   let current = null;                 // { code, data, clave }
   let subs = [], named = null, myPeer = null;
+  let marks = [];     // cronómetro: vueltas y parciales de la sala, y lo último que hizo cada uno
   let localMode = false, writing = false, readOnly = false;
   let listDocs = [], peers = [], chatDocs = [], statsDocs = [];
   let myStatus = STATUS[store.get("cucu.status")] ? store.get("cucu.status") : "focus";
   let focusAcc = 0, lastTick = Date.now(), lastFocusDur = 0, myStatsCache = null;
   let activeTab = "chat", chatSeen = 0;
   let nameBook = {}, replyTo = null;  // nameBook: último nombre conocido de cada uid en la sala
-  const prefs = Object.assign({ snd: "cucu", vol: 0.6, ambVol: 0.4, notify: false }, (() => { try { return JSON.parse(store.get("cucu.prefs") || "{}"); } catch (e) { return {}; } })());
+  const prefs = Object.assign({ snd: "cucu", vol: 0.6, ambVol: 0.4, notify: false, wake: false }, (() => { try { return JSON.parse(store.get("cucu.prefs") || "{}"); } catch (e) { return {}; } })());
   const savePrefs = () => store.set("cucu.prefs", JSON.stringify(prefs));
 
   function norm(d) {
     d = Object.assign({}, d);
     const def = { name: "Sala de estudio", focusMin: 25, breakMin: 5, longMin: 15, phase: "focus", round: 0, running: false, endsAt: 0,
       hostId: null, mods: [], lock: false, autoBreak: true, autoFocus: false, goal: "", goalN: 8, music: "", day: today(),
-      doneToday: 0, log: [], why: "", phaseStart: 0, pausedAt: 0, updatedAt: 0, privada: false, hostSeen: 0, chatSilencio: true };
+      doneToday: 0, log: [], why: "", phaseStart: 0, pausedAt: 0, updatedAt: 0, privada: false, hostSeen: 0, chatSilencio: true,
+      modo: "pomodoro", cronCorriendo: false, cronBase: 0, cronInicio: 0 };
     for (const k in def) if (d[k] === undefined || d[k] === null) d[k] = def[k];
     if (!PH[d.phase]) d.phase = "focus";
+    // Mismos límites que las reglas de Firestore: un dato fuera de rango no puede frenar el reloj
+    const lim = (k, mn, mx) => { d[k] = Math.min(mx, Math.max(mn, Math.round(Number(d[k]) || mn))); };
+    lim("focusMin", 1, 180); lim("breakMin", 1, 60); lim("longMin", 1, 90);
     if (!Array.isArray(d.mods)) d.mods = [];
     if (!Array.isArray(d.log)) d.log = [];
     if (!d.dur) d.dur = durOf(d, d.phase);
@@ -892,7 +999,7 @@ import { EMOJI_CATS } from "./emojis.js";
   function showBanner(title, text) { $("bannerTitle").textContent = title; $("bannerText").textContent = text; $("accessBanner").classList.remove("hidden"); }
   function setReadOnly() {
     if (readOnly) return; readOnly = true;
-    showBanner("Estás entrando como espectador", "Podés ver el reloj, el chat y quién está, pero no tocar nada ni escribir. Pedile a quien te pasó el link que te invite por email como Editor.");
+    showBanner("Estás entrando como espectador", "Podés ver el reloj, el chat y quién está, pero no tocar nada ni escribir. Si necesitás manejar la sala, pedile a quien la creó que te agregue.");
     $("createBtn").disabled = true; $("chatInput").disabled = true; $("chatSend").disabled = true;
     $("chatInput").placeholder = "Como espectador no podés escribir";
     if (current) { bubKey = ""; render(); renderRoomPanel(); }
@@ -934,6 +1041,60 @@ import { EMOJI_CATS } from "./emojis.js";
       toast("Abrí el menú del navegador y elegí “Instalar app”");
     }
   };
+
+  // ================= paleta de cada uno =================
+  // Solo cambia el color de acento (el que usa el estudio), y se guarda en este navegador: no afecta a los demás.
+  // Los colores de la pausa (verdes) quedan reservados: no se pueden elegir. Y el texto tiene que leerse (contraste 4.5:1).
+  // Colores de cada fase: Estudio (el acento), Pausa y Pausa larga. Cada una se elige aparte y se guarda en este navegador.
+  const FASES = {
+    estudio: { key: "cucu.paleta", vars: ["--acento", "--acento-d"], def: "#2b4c7e", nombre: "Estudio", sinVerde: true,
+      presets: [["Azul", ""], ["Petróleo", "#1F5F73"], ["Índigo", "#3D3A8C"], ["Ciruela", "#6A3D7A"], ["Terracota", "#A4502E"]] },
+    pausa: { key: "cucu.paleta.pausa", vars: ["--brk", "--brk-d"], def: "#3f8f63", nombre: "Pausa", sinVerde: false,
+      presets: [["Verde", ""], ["Turquesa", "#1E7F7A"], ["Oliva", "#6B7A2A"], ["Dorado", "#A67C14"], ["Rosa", "#B0456E"]] },
+    larga: { key: "cucu.paleta.larga", vars: ["--lng", "--lng-d"], def: "#7653b0", nombre: "Pausa larga", sinVerde: false,
+      presets: [["Violeta", ""], ["Azul", "#2E5FA8"], ["Magenta", "#9B3A8F"], ["Marrón", "#7A4B2A"], ["Gris azulado", "#4F6275"]] }
+  };
+  const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const rgbHex = c => "#" + c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+  const lumRel = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contraste = (a, b) => { const x = lumRel(a), y = lumRel(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const matiz = h => { const [r, g, b] = hexRgb(h).map(v => v / 255), max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (!d) return 0; const k = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4; return (k * 60 + 360) % 360; };
+  const esVerde = h => { const m = matiz(h); return m >= 90 && m <= 165; };
+  const oscurecer = c => { let k = c; for (let i = 0; i < 40 && contraste(k, [255, 255, 255]) < 4.5; i++) k = k.map(v => v * 0.95); return k; };   // texto blanco sobre el color
+  const aclarar = c => { let k = c; for (let i = 0; i < 40 && contraste(k, [15, 20, 28]) < 4.5; i++) k = k.map(v => v + (255 - v) * 0.05); return k; };   // color sobre fondo oscuro
+  function aplicarFase(f, hex) {
+    const st = document.documentElement.style, [v, vd] = FASES[f].vars;
+    if (!/^#[0-9a-f]{6}$/i.test(hex || "")) { st.removeProperty(v); st.removeProperty(vd); return; }
+    st.setProperty(v, rgbHex(oscurecer(hexRgb(hex))));
+    st.setProperty(vd, rgbHex(aclarar(hexRgb(hex))));
+  }
+  let fasePal = "estudio";
+  const chipPal = (nombre, pulsado, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = nombre; b.setAttribute("aria-pressed", String(pulsado)); b.onclick = fn; return b; };
+  function renderPaleta() {
+    const fases = $("paletaFases"); fases.innerHTML = "";
+    Object.keys(FASES).forEach(f => fases.appendChild(chipPal(FASES[f].nombre, f === fasePal, () => { fasePal = f; renderPaleta(); })));
+    const F = FASES[fasePal], actual = store.get(F.key) || "", box = $("paletaChips"); box.innerHTML = "";
+    F.presets.forEach(([nombre, hex]) => box.appendChild(chipPal(nombre, actual === hex, () => elegirPaleta(hex))));
+    $("paletaColor").value = actual || F.def;
+    $("paletaNote").textContent = "Solo la ves vos, y queda guardada en este navegador.";
+    $("paletaReset").disabled = !Object.keys(FASES).some(f => store.get(FASES[f].key));
+  }
+  function elegirPaleta(hex) {
+    const F = FASES[fasePal];
+    if (hex && F.sinVerde && esVerde(hex)) { $("paletaNote").textContent = "Ese tono es el verde de la pausa: elegí otro color para el estudio."; $("paletaColor").value = store.get(F.key) || F.def; return; }
+    store.set(F.key, hex || ""); aplicarFase(fasePal, hex || ""); renderPaleta();
+  }
+  $("paletaColor").onchange = () => elegirPaleta($("paletaColor").value);
+  // Vuelve a los colores originales de Cucú (las tres fases)
+  $("paletaReset").onclick = () => { Object.keys(FASES).forEach(f => { store.set(FASES[f].key, ""); aplicarFase(f, ""); }); renderPaleta(); };
+  Object.keys(FASES).forEach(f => aplicarFase(f, store.get(FASES[f].key) || ""));
+  // Botón de color junto a la luna: abre un cuadro chico; se cierra con clic afuera o Esc
+  const palBtn = $("paletteBtn"), palPop = $("palettePop");
+  const setPal = on => { palPop.classList.toggle("hidden", !on); palBtn.setAttribute("aria-expanded", String(on)); if (on) renderPaleta(); };
+  palBtn.onclick = e => { e.stopPropagation(); setPal(palPop.classList.contains("hidden")); };
+  document.addEventListener("click", e => { if (!palPop.classList.contains("hidden") && !palPop.contains(e.target)) setPal(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") setPal(false); });
 
   // ================= the cuckoo house =================
   const house = document.createElement("div");
@@ -1113,8 +1274,6 @@ import { EMOJI_CATS } from "./emojis.js";
     if (prev.name !== current.data.name) { $("roomName").textContent = current.data.name; rememberRoom(); }
     if (!!prev.tareasSala !== !!current.data.tareasSala || prev.hostId !== current.data.hostId || prev.mods.join() !== current.data.mods.join()) tareas.render();
     render();
-    radio.reloj(current.data);
-    if (prev.lock !== current.data.lock || prev.hostId !== current.data.hostId || prev.mods.join() !== current.data.mods.join()) radio.render();
   }
   async function writeRoom(patch) {
     if (!current) return;
@@ -1122,12 +1281,14 @@ import { EMOJI_CATS } from "./emojis.js";
     setData(full, "local");
     if (localMode) { store.set("cucu.local." + current.code, JSON.stringify(full)); return; }
     if (readOnly) return;
-    if (writing) { writeRoom.pending = full; return; }
+    // Solo viajan los campos que cambió esta acción (no toda la sala): así no se pisa lo que cambió otra persona.
+    // hostId y hostSeen no viajan: se cambian aparte (hostUpdate).
+    const { hostId, hostSeen, ...cambios } = Object.assign({}, patch, { updatedAt: full.updatedAt });
+    if (writing) { writeRoom.pending = Object.assign(writeRoom.pending || {}, cambios); return; }
     writing = true; const code = current.code;
     try {
-      let body = full;
-      // hostId y hostSeen no viajan: se cambian aparte (hostUpdate), así un cambio del reloj no pisa al anfitrión
-      while (body) { writeRoom.pending = null; const { hostId, hostSeen, ...rest } = body; await db.doc("rooms/" + code).set(rest, { merge: true }); body = writeRoom.pending; }
+      let body = cambios;
+      while (body) { writeRoom.pending = null; await db.doc("rooms/" + code).set(body, { merge: true }); body = writeRoom.pending; }
       $("roomErr").textContent = "";
     } catch (e) {
       if (e && (e.code === "permission_denied" || e.code === "invalid_argument")) {
@@ -1208,6 +1369,8 @@ import { EMOJI_CATS } from "./emojis.js";
   let flashing = null;
   function render() {
     if (!current) return;
+    renderCron();
+    if (isCron(current.data)) { updateChatLock(); return; }
     const d = current.data, rem = remainingMs(d), total = d.dur || durOf(d, d.phase), prog = Math.min(1, Math.max(0, 1 - rem / total));
     document.documentElement.style.setProperty("--phase", `var(--${d.phase})`);
     q("#arc").setAttribute("stroke-dashoffset", CIRC * prog);
@@ -1225,7 +1388,7 @@ import { EMOJI_CATS } from "./emojis.js";
     $("goalTxt").textContent = "🎯 " + (d.goal || "Meta de hoy");
     $("goalNum").textContent = `${n}/${d.goalN}`;
     $("goalBar").style.width = Math.min(100, n / Math.max(1, d.goalN) * 100) + "%";
-    $("roomMeta").textContent = (d.privada ? "🔒 Privada · " : "") + `${d.focusMin} min de estudio, ${d.breakMin} de pausa, ${d.longMin} de pausa larga cada 4`;
+    $("roomMeta").textContent = (d.privada ? "🔒 Con clave · " : "") + `${d.focusMin} min de estudio, ${d.breakMin} de pausa, ${d.longMin} de pausa larga cada 4`;
     $("lockBadge").classList.toggle("hidden", !d.lock);
     const ctl = canControl();
     ["playBtn", "skipBtn", "resetBtn"].forEach(id => $(id).disabled = !ctl);
@@ -1254,7 +1417,132 @@ import { EMOJI_CATS } from "./emojis.js";
     box.appendChild(t);
   }
 
+  // ================= cronómetro (modo de la sala) =================
+  // Otro modo de la misma sala: una cuenta hacia arriba que arranca y pausa quien puede manejar el reloj.
+  // Las vueltas y parciales quedan guardadas en la sala, con quién las marcó. La cuenta se calcula con la hora
+  // del servidor: cronBase (lo acumulado) + lo que corrió desde cronInicio.
+  const isCron = d => !!d && d.modo === "cronometro";
+  const cronMs = d => (d.cronBase || 0) + (d.cronCorriendo && d.cronInicio ? Math.max(0, now() - d.cronInicio) : 0);
+  function fmtCron(ms) {
+    const t = Math.floor(Math.max(0, ms || 0) / 100), p = n => String(n).padStart(2, "0");
+    const h = Math.floor(t / 36000), m = Math.floor(t / 600) % 60, s = Math.floor(t / 10) % 60;
+    return (h ? h + ":" + p(m) : p(m)) + ":" + p(s) + "." + (t % 10);
+  }
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const nickNow = () => $("myNick").value.trim().slice(0, 30);
+  const idNuevo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  function cronPlay() {
+    if (!canControl()) return denied();
+    const d = current.data, ms = cronMs(d);
+    if (d.cronCorriendo) { writeRoom({ cronCorriendo: false, cronBase: Math.round(ms), cronInicio: 0 }); }
+    else { writeRoom({ cronCorriendo: true, cronInicio: now() }); }
+  }
+  async function cronMarca(tipo) {
+    if (!current) return;
+    if (!canControl()) return denied();
+    if (marks.length >= 1000) return toast("Ya hay demasiadas marcas en esta sala");
+    const t = Math.round(cronMs(current.data)), prev = Math.max(0, ...marks.map(m => m.t));
+    const dato = { tipo, t, tramo: Math.max(0, t - prev), n: marks.length + 1, por: myId || "local", nick: nickNow(), nota: "", at: now() };
+    if (localMode || !myId) {
+      marks.push(Object.assign({ id: idNuevo() }, dato)); store.set("cucu.marks." + current.code, JSON.stringify(marks)); renderCronMarks();
+    } else {
+      try { await db.doc(`rooms/${current.code}/vueltas/${idNuevo()}`).set(dato); }
+      catch (e) { toast("No se pudo marcar. Probá de nuevo."); return; }
+    }
+    toast(`${tipo === "vuelta" ? "Vuelta" : "Parcial"} ${dato.n}: ${fmtCron(t)}`);
+  }
+  async function cronReset() {
+    if (!canControl()) return denied();
+    if (!confirm("¿Reiniciar el cronómetro? Se borran las vueltas y parciales de la sala.")) return;
+    const code = current.code;
+    writeRoom({ cronCorriendo: false, cronBase: 0, cronInicio: 0 });
+    if (localMode || !myId) { marks = []; store.set("cucu.marks." + code, "[]"); renderCronMarks(); return; }
+    for (const m of marks) await db.doc(`rooms/${code}/vueltas/${m.id}`).delete().catch(() => {});
+    toast("Cronómetro reiniciado");
+  }
+  function cronNota(m) {
+    if (!(m.por === myId || isHost() || isMod() || localMode)) return toast("La nota la escriben quien marcó, o el anfitrión y los moderadores");
+    const txt = prompt(`Nota para la marca ${m.n} (opcional, hasta 140 letras)`, m.nota || "");
+    if (txt === null) return;
+    const nota = txt.trim().slice(0, 140);
+    if (localMode || !myId) { m.nota = nota; store.set("cucu.marks." + current.code, JSON.stringify(marks)); renderCronMarks(); return; }
+    db.doc(`rooms/${current.code}/vueltas/${m.id}`).update({ nota }).catch(() => toast("No se pudo guardar la nota"));
+  }
+  function renderCronMarks() {
+    const ul = $("cronMarks"); if (!ul) return; ul.innerHTML = "";
+    if (!marks.length) { ul.appendChild(mk("li", "cm-empty", "Todavía no hay vueltas ni parciales.")); return; }
+    marks.slice().sort((a, b) => b.t - a.t).forEach(m => {
+      const li = mk("li", "cm");
+      li.appendChild(mk("b", "", (m.tipo === "vuelta" ? "🏁 Vuelta " : "⏱ Parcial ") + m.n));
+      li.appendChild(mk("span", "cm-t", fmtCron(m.t)));
+      li.appendChild(mk("span", "cm-tr", "+" + fmtCron(m.tramo || 0)));
+      li.appendChild(mk("span", "cm-who", m.nick || "Alguien"));
+      if (m.nota) li.appendChild(mk("span", "cm-nota", "“" + m.nota + "”"));
+      const b = mk("button", "btn small ghost cm-edit", "📝"); b.type = "button"; b.title = "Nota";
+      b.setAttribute("aria-label", "Nota de la marca " + m.n); b.onclick = () => cronNota(m);
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  function cronCsv() {
+    const esc = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const filas = [["n", "tipo", "tiempo", "tramo", "nota", "quien", "hora"]].concat(marks.slice().sort((a, b) => a.t - b.t).map(m => [
+      m.n, m.tipo, fmtCron(m.t), fmtCron(m.tramo || 0), m.nota || "", m.nick || "", new Date(m.at || Date.now()).toLocaleString("es")]));
+    const blob = new Blob(["﻿" + filas.map(f => f.map(esc).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `cronometro-${current.code}.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function renderCron() {
+    if (!current) return;
+    const d = current.data, on = isCron(d);
+    $("clockcard").classList.toggle("modo-cron", on);
+    $("room").classList.toggle("modo-cron", on);
+    $("cronBox").classList.toggle("hidden", !on);
+    $("cronBelow").classList.toggle("hidden", !on);
+    $("modoChips").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.modo === (on ? "cronometro" : "pomodoro"))); b.disabled = readOnly; });
+    if (!on) return;
+    const ms = cronMs(d), ctl = canControl();
+    $("cronTime").textContent = fmtCron(ms);
+    $("cronSub").textContent = d.cronCorriendo ? "Corriendo" : (d.cronBase ? "En pausa" : "Listo para arrancar");
+    ["cronParcial", "playBtn", "resetBtn"].forEach(id => $(id).disabled = !ctl);
+    $("playIco").innerHTML = d.cronCorriendo ? PAUSE : PLAY;
+    $("playBtn").setAttribute("aria-label", d.cronCorriendo ? "Pausar" : "Arrancar");
+    $("ctrlNote").textContent = ctl ? "" : "Solo el anfitrión y los moderadores manejan el reloj";
+    $("roomMeta").textContent = "⏱ Cronómetro · " + (marks.length === 1 ? "1 marca" : `${marks.length} marcas`);
+    $("lockBadge").classList.toggle("hidden", !d.lock);
+    if (!flashing) document.title = `⏱ ${fmtCron(ms)} · Cucú`;
+  }
+  // Cualquiera de la sala puede cambiar la vista. Pomodoro y cronómetro son independientes:
+  // cambiar de modo no pausa el pomodoro, que sigue corriendo en segundo plano.
+  function cambiarModo(m) {
+    if (!current || readOnly) return toast("Como espectador no podés cambiar el modo");
+    if (m === (current.data.modo || "pomodoro")) return;
+    writeRoom({ modo: m });
+    toast(m === "cronometro" ? "Ahora la sala usa el cronómetro" : "Ahora la sala usa el pomodoro");
+    renderRoomPanel();
+  }
+  $("modoChips").querySelectorAll("button").forEach(b => b.onclick = () => cambiarModo(b.dataset.modo));
+  $("cronParcial").onclick = () => cronMarca("parcial");
+  $("cronCsv").onclick = cronCsv;
+
   // ================= tick =================
+  // Cierra un bloque que ya terminó. Lo hace una transacción sobre el estado del servidor: si varias personas
+  // lo cierran a la vez, solo una lo cuenta (las demás ven que ya cambió y no hacen nada).
+  // Las reglas dejan cerrarlo a cualquiera, aunque el reloj esté bloqueado y no haya anfitrión.
+  async function cerrarBloque(code, antes) {
+    try {
+      await db.transaction(async tr => {
+        const sn = await tr.get("rooms/" + code);
+        if (!sn.exists) return;
+        const live = norm(sn.data()), t = now();
+        if (!(live.running && live.endsAt === antes && live.endsAt <= t)) return;
+        const s = Object.assign({}, live);
+        for (let i = 0; i < 50; i++) { Object.assign(s, advance(s, s.endsAt, true)); if (!(s.running && s.endsAt <= t)) break; }
+        tr.update("rooms/" + code, { phase: s.phase, round: s.round, dur: s.dur, remaining: s.remaining, running: s.running,
+          endsAt: s.endsAt, phaseStart: s.phaseStart, pausedAt: s.pausedAt, why: s.why, day: s.day,
+          doneToday: s.doneToday, log: s.log, updatedAt: t });
+      });
+    } catch (e) { /* otra persona ya lo cerró, o no hay permiso: en ese caso no pasa nada */ }
+  }
   setInterval(() => {
     const dt = Math.min(70000, Date.now() - lastTick); lastTick = Date.now();
     if (!current) { heroTick(); renderListProgress(); return; }
@@ -1263,17 +1551,15 @@ import { EMOJI_CATS } from "./emojis.js";
     if (d.running && t >= d.endsAt) {
       const before = d.endsAt;
       let s = Object.assign({}, d);
-      do { s = Object.assign(s, advance(s, s.endsAt, true)); } while (s.running && s.endsAt <= t);
+      // Con tope: aunque un dato raro dejara el reloj corriendo sin fin, no se cuelga la pestaña
+      for (let i = 0; i < 50; i++) { s = Object.assign(s, advance(s, s.endsAt, true)); if (!(s.running && s.endsAt <= t)) break; }
       s.updatedAt = t;
       const target = s.endsAt;
       setData(s, "local");
       if (localMode) store.set("cucu.local." + current.code, JSON.stringify(current.data));
       else setTimeout(() => {
-        if (!current || current.data.endsAt !== target) return;
-        db.doc("rooms/" + current.code).get().then(sn => {
-          const live = sn.exists ? sn.data() : null;
-          if (!readOnly && canControl() && live && live.running && live.endsAt === before && current) writeRoom({});
-        }).catch(() => {});
+        if (!current || current.data.endsAt !== target || readOnly) return;
+        cerrarBloque(current.code, before);
       }, Math.random() * 800);
     } else render();
     if (activeTab === "hist" && lastTick % 3000 < 260) renderHistory();
@@ -1281,18 +1567,20 @@ import { EMOJI_CATS } from "./emojis.js";
 
   // ================= controls =================
   function togglePlay() {
+    if (isCron(current.data)) return cronPlay();
     if (!canControl()) return denied();
     const d = current.data, rem = remainingMs(d), t = now();
     if (d.running) writeRoom({ running: false, remaining: rem, pausedAt: t, why: "pause" });
     else { const r = rem > 0 ? rem : d.dur; writeRoom({ running: true, remaining: r, endsAt: t + r, phaseStart: d.phaseStart && r < d.dur ? d.phaseStart : t, pausedAt: 0, why: "start" }); }
   }
-  function skip() { if (!canControl()) return denied(); writeRoom(advance(current.data, now(), false)); }
-  function reset() { if (!canControl()) return denied(); const dur = durOf(current.data, "focus");
+  function skip() { if (isCron(current.data)) return; if (!canControl()) return denied(); writeRoom(advance(current.data, now(), false)); }
+  function reset() { if (isCron(current.data)) return cronReset(); if (!canControl()) return denied(); const dur = durOf(current.data, "focus");
     writeRoom({ phase: "focus", round: 0, dur, remaining: dur, running: false, endsAt: 0, phaseStart: 0, pausedAt: now(), why: "reset" }); }
   function startFor(m) { if (!canControl()) return denied(); const t = now(), dur = m * 60000;
     writeRoom({ dur, remaining: dur, running: true, endsAt: t + dur, phaseStart: t, pausedAt: 0, why: "start" }); }
   $("playBtn").onclick = togglePlay; $("skipBtn").onclick = skip; $("resetBtn").onclick = reset;
   document.querySelectorAll(".phasepick button").forEach(b => b.onclick = () => {
+    if (isCron(current.data)) return;
     if (!canControl()) return denied(); const ph = b.dataset.ph, dur = durOf(current.data, ph);
     writeRoom({ phase: ph, dur, remaining: dur, running: false, endsAt: 0, phaseStart: 0, pausedAt: now(), why: "pick" });
   });
@@ -1304,12 +1592,13 @@ import { EMOJI_CATS } from "./emojis.js";
     const onBtn = e.target.closest && e.target.closest("button,summary,a");
     if (e.code === "Space") { if (onBtn) return; e.preventDefault(); togglePlay(); }
     else if (e.key === "s" || e.key === "S") skip();
-    else if (e.key === "r" || e.key === "R") reset();
+    else if (e.key === "R" && e.shiftKey) reset();   // Mayús+R: así no se reinicia la sala por un toque sin querer
+    else if ((e.key === "p" || e.key === "P") && isCron(current.data)) cronMarca("parcial");
     else if (e.key === "z" || e.key === "Z") setZen(!document.body.classList.contains("zen"));
   });
   // El link de una sala privada lleva la clave, así quien lo recibe entra directo.
   const roomLink = () => location.origin + location.pathname + "?sala=" + current.code + (current.data.privada && current.clave ? "&clave=" + encodeURIComponent(current.clave) : "");
-  async function copyLink() { const link = roomLink(); try { await navigator.clipboard.writeText(link); toast(current.data.privada ? "Link con clave copiado: pasalo solo a tu grupo" : "Link de la sala copiado"); } catch (e) { toast(link); } }
+  async function copyLink() { if (current && current.data.privada && !localMode) await loadClave(); const link = roomLink(); try { await navigator.clipboard.writeText(link); toast(current.data.privada ? "Link con clave copiado: pasalo solo a tu grupo" : "Link de la sala copiado"); } catch (e) { toast(link); } }
   $("copyBtn").onclick = copyLink; $("copyClave").onclick = copyLink;
 
   // ================= zen mode =================
@@ -1327,13 +1616,48 @@ import { EMOJI_CATS } from "./emojis.js";
   function sysNotify(title, body) {
     if (document.hidden) startFlash(title);
     if (!prefs.notify) return;
-    try { if ("Notification" in window && Notification.permission === "granted" && document.hidden) new Notification(title, { body, tag: "cucu" }); } catch (e) {}
+    if (document.hidden) mostrarAviso(title, body, "cucu");
+  }
+  // En Android Chrome new Notification() no funciona: hay que pasar por el service worker.
+  async function mostrarAviso(title, body, tag) {
+    try {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+      if (reg && reg.showNotification) await reg.showNotification(title, { body, tag, icon: "icons/icon-192.png", badge: "icons/icon-192.png", renotify: true, vibrate: [200, 100, 200] });
+      else new Notification(title, { body, tag });
+    } catch (e) {}
   }
   function startFlash(msg) {
     clearInterval(flashing); let on = false;
     flashing = setInterval(() => { on = !on; document.title = on ? "🐦 " + msg : (current ? fmt(remainingMs(current.data)) + " · Cucú" : "Cucú"); }, 1000);
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && flashing) { clearInterval(flashing); flashing = null; } });
+
+  // ================= segundo plano en el celular =================
+  // El reloj va por la hora de fin guardada en la sala, así que al volver siempre está al día.
+  // Al volver: se despierta el audio, se reescribe la presencia (el celular pudo cortar la conexión) y se redibuja.
+  // Pantalla encendida: con la pantalla apagada el celular suspende la página y se pierde la conexión con la sala.
+  let wakeLock = null;
+  async function ajustarWake() {
+    const quiere = prefs.wake && current && current.data.running && !document.hidden;
+    try {
+      if (quiere && !wakeLock && navigator.wakeLock) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+      } else if (!quiere && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) { wakeLock = null; }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      if (A.ctx && A.ctx.state === "suspended") A.ctx.resume().catch(() => {});
+      if (current) { pushPresence(); render(); }
+    }
+    ajustarWake();
+  });
+  setInterval(ajustarWake, 5000);
+  // Si el sistema descarta la página en segundo plano, al reabrirla se vuelve a la sala.
+  addEventListener("pageshow", e => { if (e.persisted && current) pushPresence(); });
+  $("wakeSw").onchange = () => { prefs.wake = $("wakeSw").checked; savePrefs(); ajustarWake(); };
   $("notifySw").onchange = async () => {
     const want = $("notifySw").checked; $("notifyNote").textContent = "";
     if (!want) { prefs.notify = false; savePrefs(); return; }
@@ -1377,7 +1701,7 @@ import { EMOJI_CATS } from "./emojis.js";
     playNudge();
     const cc = $("clockcard"); cc.classList.remove("ping"); void cc.offsetWidth; cc.classList.add("ping");
     toast(`🔔 ${who} ${to === "all" ? "avisó a toda la sala" : "te mandó un aviso"}`);
-    if (document.hidden) { startFlash(`${who} te avisó`); try { if (prefs.notify && Notification.permission === "granted") new Notification("Cucú", { body: `${who} te mandó un aviso`, tag: "cucu-nudge" }); } catch (e) {} }
+    if (document.hidden) { startFlash(`${who} te avisó`); if (prefs.notify) mostrarAviso("Cucú", `${who} te mandó un aviso`, "cucu-nudge"); }
   }
 
   // ================= tareas =================
@@ -1389,26 +1713,94 @@ import { EMOJI_CATS } from "./emojis.js";
     } : null,
     alCambiar: () => { syncMyTask(); if (current) presSoon(); }
   });
-  // ================= radio de la sala (experimento) =================
-  const radio = crearRadio({
-    el: $("radioCard"), store, toast, track, ahora: () => now(),
-    uid: () => myId, nick: () => $("myNick").value.trim(),
-    modera: () => isHost() || isMod() || iAmAdmin,
-    bloqueada: () => !!(current && current.data.lock)
-  });
-  // Prende o apaga lo experimental según la sala (se llama al entrar y al salir)
-  function aplicarExperimentos() {
-    $("labBadge").classList.toggle("hidden", !esLab());
-    if (current && db && experimento("radio")) { radio.conectar(db, current.code); radio.reloj(current.data); radio.presentes(presentUids().length); }
-    else radio.desconectar();
-  }
   const anchoMQ = matchMedia("(min-width:1180px)");
+  // Ancho de las columnas de la sala, elegido arrastrando el espacio entre ellas (ver "ancho de las columnas")
+  const LAYOUT0 = { tw: 0, sw: 0, sinTareas: false };  // 0 = el ancho original
+  const layout = Object.assign({}, LAYOUT0, (() => { try { return JSON.parse(store.get("cucu.layout") || "{}"); } catch (e) { return {}; } })());
+  // Las tareas van en su columna si la pantalla es ancha y no la plegaste
+  const columnaTareas = () => anchoMQ.matches && !layout.sinTareas;
   function ubicarTareas() {
-    tareas.ubicar(!current ? $("lobbyTasks") : anchoMQ.matches ? $("taskCol") : $("tab-tasks"));
-    if (current && anchoMQ.matches && activeTab === "tasks") selectTab("chat");
+    tareas.ubicar(!current ? $("lobbyTasks") : columnaTareas() ? $("taskCol") : $("tab-tasks"));
+    if (current && columnaTareas() && activeTab === "tasks") selectTab("chat");
     tareas.render();
   }
   anchoMQ.addEventListener("change", ubicarTareas);
+
+  // ================= ancho de las columnas =================
+  // Se arrastra el espacio entre columnas (o se enfoca y se usan ← →). Llevar el borde de las tareas hasta la
+  // izquierda las pliega en una pestaña; arrastrarlo de vuelta las saca. Doble clic: como al principio.
+  // Sin botones nuevos: el espacio ya existe, solo muestra una línea al pasar el mouse. Se guarda en este navegador.
+  const MIN_RELOJ = 380;
+  const stageEl = document.querySelector("#room .stage");
+  const [gTareas, gLateral] = ["Ancho de la lista de tareas", "Ancho del panel de chat y gente"].map(label => {
+    const g = document.createElement("div");
+    g.className = "gutter"; g.tabIndex = 0;
+    g.setAttribute("role", "separator"); g.setAttribute("aria-orientation", "vertical"); g.setAttribute("aria-label", label);
+    g.title = "Arrastrá para cambiar el ancho · doble clic: como al principio";
+    stageEl.appendChild(g);
+    return g;
+  });
+  const ancho = el => el.getBoundingClientRect().width;
+  function pintarLayout() {
+    for (const [k, v] of [["--tw", layout.tw], ["--sw", layout.sw]]) v ? stageEl.style.setProperty(k, v + "px") : stageEl.style.removeProperty(k);
+    stageEl.classList.toggle("sin-tareas", layout.sinTareas);
+    ubicarGutters();
+  }
+  function ubicarGutters() {
+    const left = stageEl.getBoundingClientRect().left;
+    gTareas.hidden = !anchoMQ.matches;
+    // Plegadas, el borde queda en el margen izquierdo para poder sacarlas otra vez
+    gTareas.style.left = (columnaTareas() ? $("taskCol").getBoundingClientRect().right - left : -20) + "px";
+    gLateral.style.left = $("clockcard").getBoundingClientRect().right - left + "px";
+  }
+  function anchoDesde(g, x) {
+    const s = stageEl.getBoundingClientRect();
+    if (g === gTareas) {
+      const w = x - s.left - 10;
+      layout.sinTareas = w < 160;
+      if (!layout.sinTareas) layout.tw = Math.round(Math.max(200, Math.min(w, s.width * .28, s.width - ancho(stageEl.querySelector(".side")) - 40 - MIN_RELOJ)));
+    } else {
+      const tareasW = columnaTareas() ? ancho($("taskCol")) + 20 : 0;
+      layout.sw = Math.round(Math.max(300, Math.min(s.right - x - 10, s.width * .45, s.width - tareasW - 20 - MIN_RELOJ)));
+    }
+    const cambio = stageEl.classList.contains("sin-tareas") !== layout.sinTareas;
+    pintarLayout();
+    if (cambio) ubicarTareas();
+  }
+  const guardarLayout = () => store.set("cucu.layout", JSON.stringify(layout));
+  [gTareas, gLateral].forEach(g => {
+    g.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      e.preventDefault(); g.setPointerCapture(e.pointerId);
+      g.classList.add("drag"); document.body.classList.add("resizing");
+      const mover = ev => anchoDesde(g, ev.clientX);
+      g.addEventListener("pointermove", mover);
+      g.addEventListener("lostpointercapture", () => {
+        g.removeEventListener("pointermove", mover);
+        g.classList.remove("drag"); document.body.classList.remove("resizing");
+        guardarLayout();
+      }, { once: true });
+    });
+    g.addEventListener("dblclick", () => {
+      Object.assign(layout, LAYOUT0); pintarLayout(); ubicarTareas(); guardarLayout();
+      toast("Columnas como al principio");
+    });
+    g.addEventListener("keydown", e => {
+      const d = { ArrowLeft: -24, ArrowRight: 24 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      anchoDesde(g, g.getBoundingClientRect().left + 10 + d); guardarLayout();
+    });
+  });
+  new ResizeObserver(() => {
+    ubicarGutters();
+    // Una sola vez, la primera vez que se ve una sala con columnas: cómo cambiar el ancho
+    if (stageEl.offsetWidth && innerWidth > 900 && !store.get("cucu.tipAncho")) {
+      store.set("cucu.tipAncho", "1");
+      setTimeout(() => toast("Tip: arrastrá el espacio entre columnas para cambiar el ancho"), 1500);
+    }
+  }).observe(stageEl);
+  pintarLayout();
 
   // ================= status & presence =================
   function renderStatusPick() {
@@ -1762,7 +2154,8 @@ import { EMOJI_CATS } from "./emojis.js";
     const am = $("ambChips"); am.innerHTML = "";
     AMBS.forEach(([k, l]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = l; b.setAttribute("aria-pressed", String(A.ambKind === k));
       b.onclick = () => startAmbient(k); am.appendChild(b); });
-    $("vol").value = prefs.vol; $("ambVol").value = prefs.ambVol; $("notifySw").checked = !!prefs.notify;
+    $("vol").value = prefs.vol; $("ambVol").value = prefs.ambVol; $("notifySw").checked = !!prefs.notify; $("wakeSw").checked = !!prefs.wake; $("wakeSw").closest("label").hidden = !navigator.wakeLock;
+    renderPaleta();
     renderMusic();
   }
   $("vol").oninput = () => { prefs.vol = +$("vol").value; savePrefs(); };
@@ -1814,21 +2207,23 @@ import { EMOJI_CATS } from "./emojis.js";
     const code = current.code;
     try { const s = await db.doc(`rooms/${code}/secreto/clave`).get(); if (current && current.code === code && s.exists) { current.clave = s.data().clave; $("claveTxt").textContent = current.clave; } } catch (e) {}
   }
-  // Pasar la sala de pública a privada: se crea una clave nueva y se la manda a los que están,
+  // Anota en la sala privada a quienes están conectados (con la clave nueva). Lo hace el anfitrión:
+  // las reglas no dejan anotar a otros de otra manera. Así no hace falta mandar la clave por otro canal.
+  async function anotarPresentes(code, clave, uids) {
+    for (const uid of uids) await db.doc(`rooms/${code}/miembros/${uid}`).set({ clave, at: now() }).catch(() => {});
+  }
+  // Pasar la sala de pública a privada: se crea una clave nueva y se anota a los que están,
   // así nadie queda afuera. Después se marca como privada (las reglas exigen que la clave ya exista).
   async function setPrivada(on) {
     if (!current || localMode || !(isHost() || iAmAdmin) || !!current.data.privada === on) return;
-    if (esLab()) return toast("El laboratorio es siempre privado");
     const code = current.code;
     try {
       if (on) {
         const clave = newClave(), sec = db.doc(`rooms/${code}/secreto/clave`);
         await sec.delete().catch(() => {});
         await sec.set({ clave });
-        await db.doc(`rooms/${code}/miembros/${myId}`).set({ clave, at: now() }).catch(() => {});
         current.clave = clave;
-        if (named) await named.emit("clave", { c: clave }).catch(() => {});
-        await new Promise(r => setTimeout(r, 1500));
+        await anotarPresentes(code, clave, [myId, ...presentUids().filter(u => u !== myId)]);
       }
       const patch = { privada: on, updatedAt: now() };
       await db.doc("rooms/" + code).update(patch);
@@ -1870,10 +2265,9 @@ import { EMOJI_CATS } from "./emojis.js";
       const sec = db.doc(`rooms/${code}/secreto/clave`);
       await sec.delete(); await sec.set({ clave });
       current.clave = clave; $("claveTxt").textContent = clave;
-      if (named) await named.emit("clave", { c: clave }).catch(() => {});
       const ms = await db.collection(`rooms/${code}/miembros`).get();
       for (const m of ms.docs) if (!quedan.has(m.id)) await db.doc(`rooms/${code}/miembros/${m.id}`).delete().catch(() => {});
-      await db.doc(`rooms/${code}/miembros/${myId}`).set({ clave, at: now() }).catch(() => {});
+      await anotarPresentes(code, clave, [...quedan]);
       track("clave_cambiada");
       toast("Clave nueva lista. Copiá el link para invitar"); $("copyClave").focus();
     } catch (e) { toast("No se pudo cambiar la clave"); }
@@ -1897,7 +2291,7 @@ import { EMOJI_CATS } from "./emojis.js";
   // Borra lo de adentro (lo que se pueda leer) y después la sala. Lo usan el anfitrión,
   // el panel del creador y la limpieza de salas inactivas.
   async function borrarSala(code) {
-    for (const sub of ["chat", "stats", "tareas", "miembros", "secreto", "cola", "musica"]) {
+    for (const sub of ["chat", "stats", "tareas", "miembros", "secreto", "vueltas", "actividad"]) {
       try { const s = await db.collection(`rooms/${code}/${sub}`).get(); for (const x of s.docs) await db.doc(`rooms/${code}/${sub}/${x.id}`).delete().catch(() => {}); } catch (e) {}
     }
     await db.doc("rooms/" + code).delete();
@@ -1908,11 +2302,12 @@ import { EMOJI_CATS } from "./emojis.js";
   function selectTab(t) {
     activeTab = t;
     document.querySelectorAll(".tablist button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
-    ["chat", "tasks", "people", "hist", "sound", "room"].forEach(k => $("tab-" + k).classList.toggle("hidden", k !== t));
+    // "Ajustes" junta el sonido y la configuración de la sala
+    const verPaneles = t === "ajustes" ? ["sound", "room"] : [t];
+    ["chat", "tasks", "people", "hist", "sound", "room"].forEach(k => $("tab-" + k).classList.toggle("hidden", !verPaneles.includes(k)));
     if (t === "chat") { chatSeen = Math.max(chatSeen, ...chatDocs.map(m => m.ts || 0), 0); updateBadge(); const box = $("chatList"); box.scrollTop = box.scrollHeight; }
     if (t === "hist") renderHistory();
-    if (t === "sound") renderSoundPanel();
-    if (t === "room") renderRoomPanel();
+    if (t === "ajustes") { renderSoundPanel(); renderRoomPanel(); }
     if (t === "people") schedulePeople();
   }
 
@@ -1920,14 +2315,13 @@ import { EMOJI_CATS } from "./emojis.js";
   async function enterRoom(code, clave) {
     code = String(code).toLowerCase().trim(); $("joinErr").textContent = "";
     if (!/^[a-z0-9]{3,8}$/.test(code)) { $("joinErr").textContent = "El código tiene letras y números, por ejemplo “k7m2p”."; return; }
-    // El laboratorio no existe para nadie más que el creador
-    if (code === LAB_CODE && (!iAmAdmin || localMode)) { $("joinErr").textContent = `No hay ninguna sala con el código “${code}”.`; return; }
     leaveRoom(true);
     if (localMode) {
       const raw = store.get("cucu.local." + code);
       if (!raw) { $("joinErr").textContent = `No hay ninguna sala “${code}” en este dispositivo.`; return; }
       current = { code, data: norm(JSON.parse(raw)) };
       try { myStatsCache = JSON.parse(store.get("cucu.stats." + code) || "null"); } catch (e) { myStatsCache = null; }
+      try { marks = JSON.parse(store.get("cucu.marks." + code) || "[]"); } catch (e) { marks = []; }
       showRoom(); return;
     }
     const ref = db.doc("rooms/" + code); let snap;
@@ -1945,7 +2339,6 @@ import { EMOJI_CATS } from "./emojis.js";
     myStatsCache = null; chatDocs = []; statsDocs = []; peers = []; nameBook = {}; chatSeen = now();
     showRoom();
     tareas.conectar(db, code);
-    aplicarExperimentos();
     track("sala_entrar", { privada: current.data.privada ? "si" : "no" });
     subs.push(ref.onSnapshot(s => {
       if (!current || current.code !== code) return;
@@ -1954,8 +2347,7 @@ import { EMOJI_CATS } from "./emojis.js";
       const wasPriv = !!current.data.privada;
       setData(s.data(), "remote");
       if (!!current.data.privada !== wasPriv) { rememberRoom(); if (current.data.privada) loadClave(); toast(current.data.privada ? "🔒 La sala ahora es privada" : "🌐 La sala ahora es pública"); }
-      if (activeTab === "room") renderRoomPanel();
-      if (activeTab === "sound") renderMusic();
+      if (activeTab === "ajustes") { renderRoomPanel(); renderMusic(); }
       schedulePeople(); checkHost();
     }, e => {
       // La hicieron privada y no llegamos a anotarnos con la clave
@@ -1966,6 +2358,10 @@ import { EMOJI_CATS } from "./emojis.js";
       chatDocs = s.docs.map(x => Object.assign({ id: x.id }, x.data())).filter(m => typeof m.ts === "number").reverse();
       if (activeTab === "chat") chatSeen = Math.max(chatSeen, ...chatDocs.map(m => m.ts), 0);
       renderChat(); updateBadge();
+    }, () => {}));
+    subs.push(db.collection(`rooms/${code}/vueltas`).orderBy("t").onSnapshot(s => {
+      marks = s.docs.map(x => Object.assign({ id: x.id }, x.data())).filter(m => typeof m.t === "number");
+      renderCronMarks(); renderCron();
     }, () => {}));
     subs.push(db.collection(`rooms/${code}/stats`).onSnapshot(s => {
       const all = s.docs.map(x => x.data() || {}).filter(x => typeof x.uid === "string");
@@ -1985,18 +2381,10 @@ import { EMOJI_CATS } from "./emojis.js";
           peers = ch.peers.slice(); peersReady = true;
           const me = peers.find(p => p.sameTab); if (me) myPeer = me.peer;
           schedulePeople(); namesChanged(); checkHost();
-          radio.presentes(presentUids().length);
         }, () => {}));
         subs.push(named.on("react", m => { const e = m.data && m.data.e; if (EMOJIS.includes(e)) floatEmoji(e, m.isMe ? "" : peerName(m.peer, m.by)); }, () => {}));
         subs.push(named.on("nudge", onNudge, () => {}));
         subs.push(named.on("host", m => { if (m.data && m.data.no && m.by) { declined.add(m.by); checkHost(); } }, () => {}));
-        // El anfitrión hizo privada la sala (o cambió la clave): los que ya estaban se anotan con la clave nueva
-        subs.push(named.on("clave", m => {
-          const c = m.data && m.data.c;
-          if (m.sameTab || typeof c !== "string" || !current || current.code !== code) return;
-          current.clave = c; $("claveTxt").textContent = c;
-          db.doc(`rooms/${code}/miembros/${myId}`).set({ clave: c, at: now() }).catch(() => {});   // si ya estaba anotado, sigue con su acceso
-        }, () => {}));
         pushPresence();
       } catch (e) {}
     }
@@ -2009,6 +2397,7 @@ import { EMOJI_CATS } from "./emojis.js";
     $("roomCode").textContent = current.code;
     roomSteps.refresh({ f: d.focusMin, b: d.breakMin, l: d.longMin });
     store.set("cucu.last", current.code);
+    store.set("cucu.enSala", JSON.stringify({ c: current.code, k: current.clave || "" }));
     rememberRoom();
     if (d.privada && !current.clave && !localMode) loadClave();
     bubKey = ""; focusAcc = 0; lastFocusDur = d.dur;
@@ -2018,14 +2407,16 @@ import { EMOJI_CATS } from "./emojis.js";
     window.scrollTo({ top: 0 });
   }
   function leaveRoom(silent) {
+    store.set("cucu.enSala", "");
     if (current && current.data.phase === "focus") credit("flush");
     // El anfitrión que se va deja el lugar libre: la sala se lo ofrece a otra persona
-    if (current && !localMode && db && isHost()) db.doc("rooms/" + current.code).update({ hostId: null }).catch(() => {});
+    // Si el mismo navegador tiene otra pestaña abierta en la sala, el lugar de anfitrión sigue siendo suyo
+    const otraPestana = !!current && peers.some(p => p.by === myId && !p.sameTab);
+    if (current && !localMode && db && isHost() && !otraPestana) db.doc("rooms/" + current.code).update({ hostId: null }).catch(() => {});
     subs.forEach(u => { try { u(); } catch (e) {} }); subs = [];
     if (named) { named.leave().catch(() => {}); named = null; }
-    current = null; peers = []; chatDocs = []; statsDocs = []; nameBook = {};
+    current = null; peers = []; chatDocs = []; statsDocs = []; nameBook = {}; marks = [];
     resetHostState(); cancelReply(); closePops(); tareas.desconectar(); ubicarTareas();
-    radio.desconectar(); $("labBadge").classList.add("hidden");
     setZen(false);
     document.documentElement.style.setProperty("--phase", "var(--focus)");
     document.title = "Cucú · salas para estudiar";
@@ -2139,10 +2530,10 @@ import { EMOJI_CATS } from "./emojis.js";
       $("newName").value = ""; $("newGoal").value = "";
       track("sala_creada", { privada: priv ? "si" : "no", minutos_estudio: v.f });
       await enterRoom(code, clave);
-      if (priv) { selectTab("room"); toast("Sala privada creada. Copiá el link: ya lleva la clave"); }
+      if (priv) { selectTab("ajustes"); toast("Sala privada creada. Copiá el link: ya lleva la clave"); }
       else toast("Sala creada. Pasá el código: " + code);
     } catch (e) {
-      $("createErr").textContent = e && e.code === "quota_exceeded" ? "Se llegó al límite de salas guardadas." : e && e.code === "permission_denied" ? "La base de datos rechazó la sala. Revisá que hayas publicado las reglas (paso 7 del LEEME)." : "No se pudo crear la sala. Probá de nuevo.";
+      $("createErr").textContent = e && e.code === "quota_exceeded" ? "Se llegó al límite de salas guardadas." : e && e.code === "permission_denied" ? "La base de datos rechazó la sala. Revisá que se hayan publicado las reglas de Firestore (ver LEEME, sección Desplegar)." : "No se pudo crear la sala. Probá de nuevo.";
     } finally { $("createBtn").disabled = false; }
   };
   $("joinBtn").onclick = () => { const c = $("joinCode").value.trim(); if (!c) return; if (c.toLowerCase() !== claveFor) hideClave(); enterRoom(c, claveFor ? $("joinClave").value.trim() : null); };
@@ -2174,7 +2565,7 @@ import { EMOJI_CATS } from "./emojis.js";
       const li = document.createElement("li"), b = document.createElement("button"), box = document.createElement("div");
       const n = document.createElement("span"), c = document.createElement("span"), go = document.createElement("span");
       n.className = "rn"; n.textContent = (x.privada ? "🔒 " : "") + (x.name || "Sala de estudio");
-      c.className = "rc"; c.textContent = x.privada ? "Privada" : "Pública"; box.append(n, c);
+      c.className = "rc"; c.textContent = x.privada ? "Con clave" : "Pública"; box.append(n, c);
       go.className = "go"; go.textContent = x.code;
       b.append(box, go); b.onclick = () => enterRoom(x.code); li.appendChild(b); ul.appendChild(li);
     });
@@ -2202,7 +2593,7 @@ import { EMOJI_CATS } from "./emojis.js";
 
   // ================= limpieza de salas inactivas =================
   // No hay servidor que limpie (plan Spark), así que lo hacen los navegadores: una vez cada 6 h,
-  // se borran las salas sin cambios ni anfitrión hace 7 días y sin nadie conectado.
+  // se borran las salas sin cambios ni anfitrión hace 1 día y sin nadie conectado.
   async function limpiarInactivas(todas) {
     const corte = now() - INACTIVA; let n = 0;
     let q = db.collection("rooms"); if (!todas) q = q.where("privada", "==", false);
@@ -2317,7 +2708,7 @@ import { EMOJI_CATS } from "./emojis.js";
     const minHoy = sum(docs.map(x => sum((x.d.log || []).filter(b => b && b.e >= desde).map(b => (b.m || 0) * (b.n || 1)))));
     $("admNow").innerHTML = tile(sum(counts), "conectados") + tile(estudiando, "estudiando")
       + tile(counts.filter(n => n > 0).length, "salas con gente") + tile(docs.length, "salas en total") + tile(docs.filter(x => x.d.privada).length, "privadas")
-      + tile(docs.filter(x => last(x) < now() - INACTIVA).length, "sin uso hace +7 días");
+      + tile(docs.filter(x => last(x) < now() - INACTIVA).length, "sin uso hace +1 día");
     $("admSum").innerHTML = tile(sum(docs.map(x => doneToday(x.d))), "pomodoros completos")
       + tile(minHoy >= 600 ? Math.round(minHoy / 60) + " h" : minHoy + " min", "estudiados entre todos")
       + tile(docs.filter(x => last(x) >= desde).length, "salas usadas") + tile(docs.filter(x => (x.d.createdAt || 0) >= desde).length, "salas creadas")
@@ -2343,23 +2734,8 @@ import { EMOJI_CATS } from "./emojis.js";
     });
   }
   $("admRefresh").onclick = renderCreador;
-  // Entra al laboratorio; si no existe (o se borró por inactividad), lo crea
-  $("admLab").onclick = async () => {
-    if (!iAmAdmin || !db) return;
-    $("admLab").disabled = true;
-    try {
-      const ref = db.doc("rooms/" + LAB_CODE);
-      if (!(await ref.get()).exists) {
-        const t = now();
-        await ref.set(norm({ name: "🧪 Laboratorio", goal: "Probar ideas nuevas antes de publicarlas", goalN: 8, focusMin: 25, breakMin: 5, longMin: 15,
-          phase: "focus", dur: 25 * 60000, remaining: 25 * 60000, hostId: myId, hostSeen: t, privada: true, createdAt: t, updatedAt: t, day: today() }));
-      }
-      await enterRoom(LAB_CODE);
-    } catch (e) { toast("No se pudo abrir el laboratorio. ¿Publicaste las reglas nuevas?"); }
-    finally { $("admLab").disabled = false; }
-  };
   $("admClean").onclick = async () => {
-    if (!confirm("¿Borrar las salas sin uso hace más de 7 días y sin nadie conectado?")) return;
+    if (!confirm("¿Borrar las salas sin uso hace más de 1 día y sin nadie conectado?")) return;
     const n = await limpiarInactivas(true).catch(() => 0);
     toast(n ? `Se borraron ${n} ${n === 1 ? "sala" : "salas"}` : "No había salas para borrar"); renderCreador();
   };
@@ -2388,7 +2764,7 @@ import { EMOJI_CATS } from "./emojis.js";
     // ¿Es el creador? (admins/{uid}, se agrega a mano desde la consola de Firebase)
     if (myId) db.doc("admins/" + myId).get().then(s => {
       iAmAdmin = !!s.exists; $("navCreador").classList.toggle("hidden", !iAmAdmin); tareas.render();
-      ideas.refrescar(); if (!current) showView(); if (current) { renderRoomPanel(); renderChat(); schedulePeople(); radio.render(); }
+      ideas.refrescar(); if (!current) showView(); if (current) { renderRoomPanel(); renderChat(); schedulePeople(); }
     }).catch(() => {});
     escucharNovedades();
     db.collection("rooms").where("privada", "==", false).orderBy("updatedAt", "desc").limit(10).onSnapshot(s => {
@@ -2397,7 +2773,13 @@ import { EMOJI_CATS } from "./emojis.js";
     if (Date.now() - +(store.get("cucu.limpieza") || 0) > 6 * 3600e3) { store.set("cucu.limpieza", String(Date.now())); setTimeout(() => limpiarInactivas(false).catch(() => {}), 8000); }
     if (!current) showView();
     const params = new URLSearchParams(location.search), fromLink = params.get("sala");
-    if (fromLink) enterRoom(fromLink, params.get("clave"));
+    // La clave del link la quitó firebase-backend.js de la barra (para que Analytics no la vea): se toma de la sesión
+    let claveLink = params.get("clave");
+    try { if (!claveLink) claveLink = sessionStorage.getItem("cucu.clave"); sessionStorage.removeItem("cucu.clave"); } catch (e) {}
+    if (fromLink) enterRoom(fromLink, claveLink);
+    else { // el celular cerró la página en segundo plano: se vuelve a la sala donde se estaba
+      try { const en = JSON.parse(store.get("cucu.enSala") || "null"); if (en && en.c) enterRoom(en.c, en.k || null); } catch (e) {}
+    }
   })();
   setTimeout(() => { if (!db) goLocal(); }, 11000);
 })();

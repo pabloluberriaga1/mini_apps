@@ -2,6 +2,20 @@
 // **texto** se muestra en negrita.
 export const NOVEDADES = [
   {
+    v: "2026-12-12", titulo: "Cronómetro, colores por fase y ajustes ordenados",
+    items: [
+      "**Cronómetro**: la sala puede usar un cronómetro además del Pomodoro. Lo elige cualquiera desde los botones de arriba de la sala.",
+      "Pomodoro y cronómetro **funcionan por separado**: cambiar de uno a otro no pausa ninguno.",
+      "En el cronómetro podés marcar **parciales** y descargar los tiempos en CSV.",
+      "**Colores**: el botón de colores, junto a la luna, cambia **Estudio, Pausa y Pausa larga** por separado. Hay colores predefinidos y uno libre, y se guardan en tu navegador.",
+      "**Volver a los colores originales** con un botón en el selector.",
+      "**Ajustes** se ordena en tres grupos desplegables: **Sala**, **Tiempos** y **Sonidos**.",
+      "La opción **Privada** ahora se llama **Con clave**.",
+      "Se quitó el registro de actividad de la sala.",
+      "El botón de pantalla completa del modo zen ya no queda pegado al borde."
+    ]
+  },
+  {
     v: "2026-11-01", titulo: "Tareas, GIFs y modo zen con tu lista",
     items: [
       "**Mis tareas**: anotá lo que querés hacer y tachalo cuando termines. La primera sin tachar se muestra en Gente como lo que estás haciendo (con ▶ elegís otra). Te siguen a cualquier sala.",

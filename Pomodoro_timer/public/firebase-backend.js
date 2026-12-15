@@ -23,6 +23,18 @@ import {
   connectDatabaseEmulator, onDisconnect, serverTimestamp, query as rtQuery, orderByChild, startAt
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
 
+// ---------- clave en el link ----------
+// El link de una sala privada trae ?clave=…. Se pasa a la sesión y se quita de la barra de direcciones
+// antes de que Google Analytics mande la página (así la clave no llega a ningún servicio externo).
+try {
+  const p = new URLSearchParams(location.search);
+  if (p.has("clave")) {
+    sessionStorage.setItem("cucu.clave", p.get("clave"));
+    p.delete("clave");
+    history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p.toString() : "") + location.hash);
+  }
+} catch (e) {}
+
 // ---------- errores con los códigos que entiende la app ----------
 const CODES = {
   "permission-denied": "permission_denied", "unauthenticated": "permission_denied", "PERMISSION_DENIED": "permission_denied",
@@ -120,15 +132,12 @@ function makeDb(c) {
     add(data) { return W(addDoc(fsCol(c.fs, this.path), clean(data)).then(r => new DocRef(r.path))); }
     onSnapshot(next, error) { return onSnapshot(this.q(), s => next(qSnap(s)), e => error && error(wrapErr(e))); }
   }
-  // Transacción: fn recibe { get, set, update, delete } que trabajan con los mismos DocRef de db.doc().
-  // Si otro escribió en el medio, Firestore la reintenta sola (por eso fn no tiene que tener efectos afuera).
-  const tx = fn => W(runTransaction(c.fs, t => fn({
-    get: d => t.get(d.r).then(docSnap),
-    set: (d, data, opts) => { t.set(d.r, clean(data), opts || {}); },
-    update: (d, data) => { t.update(d.r, data); },
-    delete: d => { t.delete(d.r); }
+  // Transacción: fn recibe { get(path), update(path, datos) }. Lo que lee es lo del servidor en ese momento.
+  const transaction = fn => W(runTransaction(c.fs, tx => fn({
+    get: path => tx.get(fsDoc(c.fs, path)).then(docSnap),
+    update: (path, data) => { tx.update(fsDoc(c.fs, path), data); }
   })));
-  return { doc: p => new DocRef(p), collection: p => new Query(p), tx, arrayUnion, arrayRemove, now: c.now };
+  return { doc: p => new DocRef(p), collection: p => new Query(p), transaction, arrayUnion, arrayRemove, now: c.now };
 }
 
 // ---------- room (Realtime Database) ----------
