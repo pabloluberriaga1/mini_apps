@@ -6,10 +6,11 @@ Mayormente son proyectos web vanilla (HTML/CSS/JS), sin dependencias grandes. Al
 
 Apps
 🍅 Cucú — salas para estudiar en grupo
+🌲 [Mi bosque en 3D](Bosque3D/) — recorrer en primera persona tu bosque de Forest
 
 
 
 
 Dudas, sugerencias o bugs: abrí una issue o escribime.
 
-Última actualización: octubre 2026
+Última actualización: diciembre 2026

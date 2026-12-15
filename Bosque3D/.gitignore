@@ -1,0 +1,9 @@
+# Datos personales de Forest: no se suben
+bosque.json
+*.token
+
+# Caché local de firebase-tools
+.firebase/
+
+# Logs
+firebase-debug.log*
