@@ -308,7 +308,7 @@ function build(plants){
       sp+=largo*.985;
       if(Math.hypot(pt.x-PLAZA.x,pt.z-PLAZA.z)<R0+1)continue;
       const t=.86+rp()*.14;
-      (fino?Bn:A).push({x:pt.x,y:H(pt.x,pt.z)-.05,z:pt.z,s:esc,ry:Math.atan2(pt.tx,pt.tz)+(rp()<.5?Math.PI:0),c:new THREE.Color(t,t,t)});
+      (fino?Bn:A).push({x:pt.x,y:H(pt.x,pt.z)-.01,z:pt.z,s:esc,sy:esc*.4,ry:Math.atan2(pt.tx,pt.tz)+(rp()<.5?Math.PI:0),c:new THREE.Color(t,t,t)});
     }
     instanciar(world,'RockPath_Square_Wide',A,{recibe:true});instanciar(world,'RockPath_Square_Thin',Bn,{recibe:true});
   }
