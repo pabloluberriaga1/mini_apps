@@ -296,22 +296,9 @@ function build(plants){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pv,3));g.setAttribute('color',new THREE.Float32BufferAttribute(pc,3));g.setIndex(pi);g.computeVertexNormals();
     const m=new THREE.Mesh(g,plainMat);m.receiveShadow=true;world.add(m);
   };
-  const baseL=hayAssets()?Math.max(.3,SUELO.sendero.l-.3):SUELO.sendero.l;   // con losas, la base es oscura: se ve en las juntas
-  tira(-W_CAMINO,W_CAMINO,.05,(i,o)=>c.setHSL(SUELO.sendero.h,SUELO.sendero.s,baseL+(i%2?.035:-.01)+(rng()-.5)*.03).clone());   // adoquines: franjas alternadas
+  tira(-W_CAMINO,W_CAMINO,.05,(i,o)=>c.setHSL(SUELO.sendero.h,SUELO.sendero.s,SUELO.sendero.l+(i%2?.035:-.01)+(rng()-.5)*.03).clone());   // adoquines: franjas alternadas
   for(const [a,b] of[[-W_CAMINO-.34,-W_CAMINO],[W_CAMINO,W_CAMINO+.34]])
     tira(a,b,.14,i=>c.setHSL(hueAnio(yearAt(i*.5)),.55,.5+(i%4<2?.04:0)).clone());
-  // calle de losas rectangulares encajadas (parches del pack), de punta a punta del camino, como una calzada
-  if(tiene('RockPath_Square_Wide')){
-    const rp=rngOf(63),A=[],Bn=[];
-    for(let sp=0;sp<PATH.len;){
-      const fino=rp()<.3&&tiene('RockPath_Square_Thin'),esc=fino?1.6:1.22,largo=1.99*esc,pt=pathAt(Math.min(PATH.len-.05,sp+largo/2));
-      sp+=largo*.985;
-      if(Math.hypot(pt.x-PLAZA.x,pt.z-PLAZA.z)<R0+1)continue;
-      const t=.86+rp()*.14;
-      (fino?Bn:A).push({x:pt.x,y:H(pt.x,pt.z)-.01,z:pt.z,s:esc,sy:esc*.4,ry:Math.atan2(pt.tx,pt.tz)+(rp()<.5?Math.PI:0),c:new THREE.Color(t,t,t)});
-    }
-    instanciar(world,'RockPath_Square_Wide',A,{recibe:true});instanciar(world,'RockPath_Square_Thin',Bn,{recibe:true});
-  }
   // faroles a los costados (la luz se prende de noche)
   {const L=[],cabezas=[];
    for(const {x,z} of faroles){
@@ -478,15 +465,15 @@ function build(plants){
     alAzar(N(48,areaK),6,(x,z)=>poner('Fern_1',x,z,.09+ra()*.05));
     alAzar(N(26,areaK),9,(x,z)=>poner('Bush_Common_Flowers',x,z,.45+ra()*.3));
     alAzar(N(55,areaK),5,(x,z)=>poner(elige(plantas),x,z,.35+ra()*.3));
-    // orilla de los lagos grandes (sin tapar la banca ni el muelle, que están sobre el eje x)
+    // orilla de los lagos grandes: helechos, flores, trébol y pasto, sin piedras (ni tapar la banca y el muelle, sobre el eje x)
     for(const l of LAGOS){
       if(l.plaza)continue;
       for(let k=0;k<24;k++){
         const a=ra()*6.283;if(Math.abs(Math.sin(a))<.5)continue;
         const rr=l.r*(1.6+ra()*.6),x=l.x+Math.cos(a)*rr,z=l.z+Math.sin(a)*rr;if(!libre(x,z,0))continue;
         const t=k%5;
-        if(t===0)poner('Fern_1',x,z,.09+ra()*.05);else if(t===1)poner(elige(rocas),x,z,.2+ra()*.2);
-        else if(t===2)poner(elige(flores),x,z,.22+ra()*.14);else if(t===3)poner(elige(guij),x,z,.6+ra()*.5);else poner(elige(pastos),x,z,.3+ra()*.2);
+        if(t===0)poner('Fern_1',x,z,.09+ra()*.05);else if(t===1||t===2)poner(elige(flores),x,z,.22+ra()*.14);
+        else if(t===3)poner(ra()<.5?'Clover_1':'Clover_2',x,z,.4+ra()*.2);else poner(elige(pastos),x,z,.3+ra()*.2);
       }
     }
     // piedras alrededor de cada fogata
