@@ -9,23 +9,15 @@ Recorrido en primera persona por tu bosque de [Forest](https://www.forestapp.cc/
 - Compu: click para mirar, WASD camina, Shift corre. Celular: joystick para caminar y arrastrar con el otro dedo para mirar.
 - Trae un bosque de ejemplo para probar sin datos.
 
-Es una sola página (`public/index.html`) con [three.js](https://threejs.org/) desde CDN. No tiene base de datos: el `bosque.json` se lee en el navegador y no se sube a ningún lado.
+Es una sola página (`public/index.html`) con [three.js](https://threejs.org/) desde CDN. No tiene servidor ni base de datos: el archivo se lee en el navegador y se guarda solo en ese dispositivo (localStorage).
 
-## Sacar tu bosque.json
+## Cargar tu bosque
 
-Forest no tiene API oficial; se usa la no oficial [firesmasher231/forest-app_api](https://github.com/firesmasher231/forest-app_api).
+1. En la app de Forest, exportá tus datos (Ajustes, tu perfil con la foto y el email, Exportar datos): te llega un archivo `.csv`.
+2. En la página, **Cargar mi archivo de Forest** y elegí ese archivo.
+3. Queda guardado en el navegador: la próxima vez se abre solo. **Borrar mis datos** lo elimina.
 
-1. Conseguir el `remember_token`: instalar la extensión de Chrome de Forest, iniciar sesión, abrir DevTools → Network, plantar un árbol y buscar la cookie `remember_token` en el pedido a `/api/v1/plants`.
-2. Exportar:
-   ```bash
-   pip install git+https://github.com/firesmasher231/forest-app_api
-   python exportar_bosque.py TU_REMEMBER_TOKEN
-   ```
-3. En la página, **Cargar bosque.json**.
-
-El token da acceso a tu cuenta: no lo subas ni lo compartas. `bosque.json` está en `.gitignore`.
-
-La página acepta una lista de sesiones con el formato de `get_plants()` (`start_time`, `end_time`, `tree_type_gid`, `is_success`, `trees`, `tag`, `note`) o con campos simples (`start`, `minutes`, `species`, `tag`, `note`, `ok`, `trees`, `dead`).
+Columnas que usa el CSV: `Start Time`, `End Time`, `Tag`, `Note`, `Tree Type`, `Is Success` (se buscan por nombre). El CSV no trae la cantidad de árboles por sesión, así que cada sesión es un árbol. También se acepta un JSON con el formato de la API de Forest.
 
 ## Probar en local
 
@@ -49,15 +41,16 @@ Solo usa Hosting (plan gratuito alcanza).
 
 ## Cómo está armado
 
-Todo está en `public/index.html`, por secciones:
+La página es `public/index.html` y el código está en `public/js/` (módulos ES, three.js desde CDN):
 
-| Sección | Qué hace |
+| Archivo | Qué hace |
 |---|---|
-| datos | `normalize()` lleva cualquier JSON de Forest al formato interno; `demoPlants()` arma el bosque de ejemplo. |
-| geometría low-poly | Modelos de árbol por forma (`round`, `cone`, `flower`, `bush`, `cactus`, `palm`, `mush`, `dead`). |
-| `paletteOf()` | Elige forma y colores según el nombre de la especie (en inglés o castellano). |
-| mundo | Terreno, sendero en espiral, árboles con datos (instanciados), pasto, flores, piedras y carteles por mes. |
-| hora del día / sonido | Cielo, luces, niebla y audio con Web Audio. |
-| controles / bucle | Movimiento, paseo automático y el árbol que estás mirando. |
+| `main.js` | Arma el mundo (`build()`), controles, bucle, menú, carga y guardado del archivo. |
+| `datos.js` | Lee el CSV/JSON de Forest (`leerArchivo`), `normalize()` y el bosque de ejemplo. |
+| `trazado.js` | Genera el sendero. |
+| `arboles.js` | Formas de árbol y `paletteOf()` (forma y color según el nombre de la especie, en inglés o castellano). |
+| `descanso.js`, `fauna.js`, `clima.js`, `ambiente.js`, `sonido.js` | Fogatas, bancas, animales, clima, humo y sonido. |
+| `mapa.js`, `cronologia.js`, `resumen.js` | Minimapa, cronología y resumen. |
+| `catalogo.js` + `catalogo.json` | Modelos `.glb` opcionales por especie y colores del suelo. |
 
-Para sumar una especie nueva con forma propia: agregar su nombre a la regex correspondiente en `paletteOf()` o crear una forma nueva en `B` y elegirla ahí.
+La altura de cada árbol sigue los minutos de la sesión (escala logarítmica).

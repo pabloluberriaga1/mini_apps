@@ -1,0 +1,8 @@
+{
+  "_ayuda": "Ver assets/README.md. Cada entrada de 'especies' asocia un nombre de especie de Forest (regex, sin distinguir mayúsculas) con un modelo .glb de public/assets/. Si no hay coincidencia se usa el árbol procedural. 'suelo.sendero': l/s = vereda; h = color del primer año (cada año siguiente cambia el tono).",
+  "suelo": {
+    "terreno": { "h": 0.25, "s": 0.45, "l": 0.34 },
+    "sendero": { "h": 0.1, "s": 0.22, "l": 0.68 }
+  },
+  "especies": []
+}

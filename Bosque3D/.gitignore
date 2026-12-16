@@ -1,9 +1,12 @@
 # Datos personales de Forest: no se suben
 bosque.json
+*.csv
 *.token
 
 # Caché local de firebase-tools
 .firebase/
-
+modelos/
 # Logs
 firebase-debug.log*
+
+arboles_2d.zip
