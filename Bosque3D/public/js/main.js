@@ -11,6 +11,7 @@ import {geoBanca,geoTronco,geoFogata,geoMirador,geoOrilla,geoMuelle,geoFarol,cre
 import {generarSendero} from './trazado.js';
 import {mesesDe,dibujarCronologia} from './cronologia.js';
 import {crearMapa} from './mapa.js';
+import {cargarAssets,hayAssets,tiene,instanciar,actualizarVisibles,limpiarAssets} from './assets.js';
 import {calcularResumen,rachas,diaDe} from './resumen.js';
 if(isTouch)document.body.classList.add('touch');
 
@@ -65,6 +66,17 @@ function swayMat(base,amp,speed,opts={}){
 const treeMat=swayMat(.9,.018,1.5);
 const grassMat=swayMat(0,.32,2.3,{side:THREE.DoubleSide});
 const plainMat=new THREE.MeshLambertMaterial({vertexColors:true});
+/* material para los modelos del pack: conserva la textura (hojas y pasto con transparencia); la vegetación se mueve con el viento */
+const matCache=new Map();
+function matAsset(m,nombre){
+  const viento=/^(Grass|Flower|Fern|Clover|Bush|Plant)/.test(nombre),k=(m.map?m.map.uuid:m.uuid)+viento;
+  if(matCache.has(k))return matCache.get(k);
+  if(m.map)m.map.encoding=THREE.LinearEncoding;   // el resto del mundo usa colores sin gamma
+  const o={map:m.map||null,alphaTest:m.alphaTest||0,side:THREE.DoubleSide};
+  if(!m.map&&m.color)o.color=m.color;
+  const x=viento?swayMat(0,.05,2,o):new THREE.MeshLambertMaterial(Object.assign({vertexColors:true},o));
+  matCache.set(k,x);return x;
+}
 
 const world=new THREE.Group();scene.add(world);
 
@@ -115,7 +127,7 @@ function libre(x,z,margenCamino){
 function clearWorld(){
   world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.userData.own){o.material.map&&o.material.map.dispose();o.material.dispose();}});
   for(const c of [...world.children])world.remove(c);
-  pickables=[];lanterns=[];geoCache=new Map();groupsIM=[];
+  pickables=[];lanterns=[];geoCache=new Map();groupsIM=[];limpiarAssets();
 }
 function geoFor(species,v){
   const key=species+'|'+v;if(geoCache.has(key))return geoCache.get(key);
@@ -284,9 +296,22 @@ function build(plants){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pv,3));g.setAttribute('color',new THREE.Float32BufferAttribute(pc,3));g.setIndex(pi);g.computeVertexNormals();
     const m=new THREE.Mesh(g,plainMat);m.receiveShadow=true;world.add(m);
   };
-  tira(-W_CAMINO,W_CAMINO,.05,(i,o)=>c.setHSL(SUELO.sendero.h,SUELO.sendero.s,SUELO.sendero.l+(i%2?.035:-.01)+(rng()-.5)*.03).clone());   // adoquines: franjas alternadas
+  const baseL=hayAssets()?Math.max(.3,SUELO.sendero.l-.3):SUELO.sendero.l;   // con losas, la base es oscura: se ve en las juntas
+  tira(-W_CAMINO,W_CAMINO,.05,(i,o)=>c.setHSL(SUELO.sendero.h,SUELO.sendero.s,baseL+(i%2?.035:-.01)+(rng()-.5)*.03).clone());   // adoquines: franjas alternadas
   for(const [a,b] of[[-W_CAMINO-.34,-W_CAMINO],[W_CAMINO,W_CAMINO+.34]])
     tira(a,b,.14,i=>c.setHSL(hueAnio(yearAt(i*.5)),.55,.5+(i%4<2?.04:0)).clone());
+  // calle de losas rectangulares encajadas (parches del pack), de punta a punta del camino, como una calzada
+  if(tiene('RockPath_Square_Wide')){
+    const rp=rngOf(63),A=[],Bn=[];
+    for(let sp=0;sp<PATH.len;){
+      const fino=rp()<.3&&tiene('RockPath_Square_Thin'),esc=fino?1.6:1.22,largo=1.99*esc,pt=pathAt(Math.min(PATH.len-.05,sp+largo/2));
+      sp+=largo*.985;
+      if(Math.hypot(pt.x-PLAZA.x,pt.z-PLAZA.z)<R0+1)continue;
+      const t=.86+rp()*.14;
+      (fino?Bn:A).push({x:pt.x,y:H(pt.x,pt.z)-.05,z:pt.z,s:esc,ry:Math.atan2(pt.tx,pt.tz)+(rp()<.5?Math.PI:0),c:new THREE.Color(t,t,t)});
+    }
+    instanciar(world,'RockPath_Square_Wide',A,{recibe:true});instanciar(world,'RockPath_Square_Thin',Bn,{recibe:true});
+  }
   // faroles a los costados (la luz se prende de noche)
   {const L=[],cabezas=[];
    for(const {x,z} of faroles){
@@ -347,7 +372,7 @@ function build(plants){
   // piedras
   const rockG=[0,1].map(i=>{const r=rngOf(70+i),g=new THREE.IcosahedronGeometry(.5,0);jitter(g,.25,r);g.scale(1,.6,1);return paint(g,hsl(.1,.05,.55),r,.5,.1);});
   const rocks=[[],[]];
-  for(let i=0;i<Q.piedras*areaK;i++){const x=BOX.cx+(rng()*2-1)*BOX.hx,z=BOX.cz+(rng()*2-1)*BOX.hz;if(!libre(x,z,2.6))continue;rocks[i%2].push({x,y:H(x,z)-.08,z,s:.3+rng()*.8,ry:rng()*6.28});}
+  for(let i=0;i<(hayAssets()?0:Q.piedras*areaK);i++){const x=BOX.cx+(rng()*2-1)*BOX.hx,z=BOX.cz+(rng()*2-1)*BOX.hz;if(!libre(x,z,2.6))continue;rocks[i%2].push({x,y:H(x,z)-.08,z,s:.3+rng()*.8,ry:rng()*6.28});}
   for(let i=0;i<14;i++){const a=i/14*6.28,x=PLAZA.x+Math.cos(a)*(R0+.5),z=PLAZA.z+Math.sin(a)*(R0+.5);if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<.35)continue;rocks[i%2].push({x,y:H(x,z)-.05,z,s:.35+rng()*.2,ry:rng()*6.28});}
   rockG.forEach((g,i)=>{const im=instanced(g,plainMat,rocks[i],true);im.receiveShadow=true;});
 
@@ -420,6 +445,59 @@ function build(plants){
   // estadísticas
   const total=plants.reduce((a,p)=>a+p.min,0),deadN=items.filter(i=>i.dead).length;
   $('#stats').innerHTML=`<span><b>${items.length-deadN}</b> árboles</span><span><b>${Math.round(total/60)}</b> h de foco</span><span><b>${new Set(plants.map(p=>p.species)).size}</b> especies</span>`+(deadN?`<span><b>${deadN}</b> secos</span>`:'');
+
+  // ===== adornos con los modelos del pack: pasto, flores, hongos, helechos, rocas, guijarros y pétalos =====
+  if(hayAssets()){
+    const ra=rngOf(55),f=Q.flores/200,L=new Map();
+    const poner=(nombre,x,z,s,extra)=>{if(!tiene(nombre))return;let a=L.get(nombre);if(!a){a=[];L.set(nombre,a);}a.push(Object.assign({x,y:H(x,z),z,s,ry:ra()*6.28},extra));};
+    const elige=a=>a[Math.floor(ra()*a.length)];
+    const cerca=(x,z,r)=>fijos.some(t=>Math.hypot(x-t.x,z-t.z)<t.r+r);
+    // al costado del camino, por fuera del cordón
+    const aLoLargo=(n,dMin,dMax,fn)=>{for(let k=0;k<n;k++){
+      const pt=pathAt(ra()*PATH.len),sg=ra()<.5?-1:1,o=W_CAMINO+.4+dMin+ra()*(dMax-dMin),x=pt.x-pt.tz*sg*o,z=pt.z+pt.tx*sg*o;
+      if(Math.hypot(x-PLAZA.x,z-PLAZA.z)<R0+1.5||!libre(x,z,0)||cerca(x,z,.6))continue;fn(x,z);}};
+    // repartidos por todo el bosque, lejos del camino
+    const alAzar=(n,margen,fn)=>{for(let k=0,t=0;k<n&&t<n*6;t++){
+      const x=BOX.cx+(ra()*2-1)*(BOX.hx+4),z=BOX.cz+(ra()*2-1)*(BOX.hz+4);if(!libre(x,z,margen)||cerca(x,z,.6))continue;k++;fn(x,z);}};
+    const N=(n,k=1)=>Math.round(n*f*k);
+    const pastos=['Grass_Common_Short','Grass_Common_Tall','Grass_Wispy_Short','Grass_Wispy_Tall'],flores=['Flower_3_Group','Flower_3_Single','Flower_4_Single'];
+    const guij=['Pebble_Round_1','Pebble_Round_2','Pebble_Round_3','Pebble_Round_4','Pebble_Round_5','Pebble_Square_1','Pebble_Square_2','Pebble_Square_3','Pebble_Square_4','Pebble_Square_5','Pebble_Square_6'];
+    const petalos=['Petal_1','Petal_2','Petal_3','Petal_4','Petal_5'],rocas=['Rock_Medium_1','Rock_Medium_2','Rock_Medium_3'],plantas=['Plant_1','Plant_7'];
+    aLoLargo(N(380),0,1.6,(x,z)=>poner(elige(pastos),x,z,.3+ra()*.2));
+    alAzar(N(700,areaK),3.5,(x,z)=>poner(elige(pastos),x,z,.3+ra()*.25));
+    aLoLargo(N(70),.2,2.2,(x,z)=>poner(elige(flores),x,z,.22+ra()*.14));
+    alAzar(N(150,areaK),4,(x,z)=>poner(elige(flores),x,z,.22+ra()*.16));
+    aLoLargo(N(90),0,1.2,(x,z)=>poner(ra()<.5?'Clover_1':'Clover_2',x,z,.35+ra()*.2));
+    alAzar(N(110,areaK),3.5,(x,z)=>poner(ra()<.5?'Clover_1':'Clover_2',x,z,.35+ra()*.2));
+    aLoLargo(N(170),0,.9,(x,z)=>poner(elige(petalos),x,z,.6+ra()*.5));
+    aLoLargo(N(230),.05,1.0,(x,z)=>poner(elige(guij),x,z,.5+ra()*.5));
+    alAzar(N(60,areaK),3,(x,z)=>poner(elige(guij),x,z,.6+ra()*.6));
+    alAzar(N(22,areaK),9,(x,z)=>poner(elige(rocas),x,z,.22+ra()*.28));
+    aLoLargo(N(34),.5,3,(x,z)=>poner('Mushroom_Common',x,z,.6+ra()*.4));
+    alAzar(N(30,areaK),5,(x,z)=>poner('Mushroom_Common',x,z,.6+ra()*.4));
+    alAzar(N(48,areaK),6,(x,z)=>poner('Fern_1',x,z,.09+ra()*.05));
+    alAzar(N(26,areaK),9,(x,z)=>poner('Bush_Common_Flowers',x,z,.45+ra()*.3));
+    alAzar(N(55,areaK),5,(x,z)=>poner(elige(plantas),x,z,.35+ra()*.3));
+    // orilla de los lagos grandes (sin tapar la banca ni el muelle, que están sobre el eje x)
+    for(const l of LAGOS){
+      if(l.plaza)continue;
+      for(let k=0;k<24;k++){
+        const a=ra()*6.283;if(Math.abs(Math.sin(a))<.5)continue;
+        const rr=l.r*(1.6+ra()*.6),x=l.x+Math.cos(a)*rr,z=l.z+Math.sin(a)*rr;if(!libre(x,z,0))continue;
+        const t=k%5;
+        if(t===0)poner('Fern_1',x,z,.09+ra()*.05);else if(t===1)poner(elige(rocas),x,z,.2+ra()*.2);
+        else if(t===2)poner(elige(flores),x,z,.22+ra()*.14);else if(t===3)poner(elige(guij),x,z,.6+ra()*.5);else poner(elige(pastos),x,z,.3+ra()*.2);
+      }
+    }
+    // piedras alrededor de cada fogata
+    for(const r of restInfo)for(let k=0;k<10;k++){const a=k/10*6.283+ra()*.4,rr=.85+ra()*.25;poner(elige(guij),r.fx+Math.cos(a)*rr,r.fz+Math.sin(a)*rr,.7+ra()*.4);}
+    // al pie de cada cartel y de cada poste de año: guijarros, una flor y pasto
+    for(const t of [...carteles,...hitos])for(let k=0;k<5;k++){
+      const a=ra()*6.283,rr=.55+ra()*.5,x=t.x+Math.cos(a)*rr,z=t.z+Math.sin(a)*rr;
+      if(k<2)poner(elige(guij),x,z,.5+ra()*.4);else if(k===2)poner(elige(flores),x,z,.22+ra()*.1);else if(k===3)poner(ra()<.5?'Clover_1':'Clover_2',x,z,.4+ra()*.2);else poner(elige(pastos),x,z,.28+ra()*.15);
+    }
+    for(const [nombre,arr] of L)instanciar(world,nombre,arr,{sombra:/^Rock_/.test(nombre)});
+  }
 
   irAInicio();auto=false;setAutoBtn();
   applyMood();
@@ -780,6 +858,7 @@ function loop(){
     for(const l of LAGOS)ak=Math.max(ak,1-(Math.hypot(l.x-pos.x,l.z-pos.z)-l.r)/18);
     setCerca(Math.max(0,fk),Math.max(0,ak));}
   acc2+=dt;if(acc2>.5){acc2=0;if(PATH)updateWhere();}
+  actualizarVisibles(cam,170);   // solo se dibujan las celdas de modelos cercanas y a la vista
   renderer.render(scene,cam);
   /* resolución adaptativa: si baja de ~45 fps reduce la resolución; si sobra, la sube */
   fpsT+=dt;fpsN++;
@@ -811,6 +890,7 @@ $('#file2').addEventListener('change',e=>readFile(e.target.files[0]));
 $('#demo').addEventListener('click',()=>start(normalize(demoPlants())));
 $('#bForget').addEventListener('click',()=>{try{localStorage.removeItem(KEY);}catch(e){}location.reload();});
 
+try{await cargarAssets(matAsset);}catch(e){console.warn('modelos del pack:',e);}   // pasto, flores, rocas y losas (si falla, el bosque sigue con lo procedural)
 await cargarCatalogo();   // modelos .glb y colores de suelo (si falla, usa los procedurales)
 build(normalize(demoPlants()));
 loop();
