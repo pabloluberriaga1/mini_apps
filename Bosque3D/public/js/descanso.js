@@ -72,6 +72,24 @@ export function geoFarol(){
     paint(new THREE.BoxGeometry(.3,.06,.3).translate(0,2.25,0),col(0x3a3a3f),rng,.2)]);
 }
 
+/* telescopio de pie para mirar el bosque desde la baranda (el frente mira hacia +z) */
+export function geoTelescopio(){
+  const rng=rngOf(23),metal=col(0x3e5560),laton=col(0xc9a23c);
+  const base=paint(new THREE.CylinderGeometry(.22,.26,.08,10).translate(0,.04,0),metal,rng,.25);
+  const pie=paint(new THREE.CylinderGeometry(.06,.1,1.1,8).translate(0,.55,0),metal,rng,.25);
+  const tubo=paint(new THREE.CylinderGeometry(.09,.12,.9,10).rotateX(Math.PI/2).rotateX(-.28).translate(0,1.2,.3),laton,rng,.25);
+  const ocular=paint(new THREE.CylinderGeometry(.06,.06,.16,8).rotateX(Math.PI/2).rotateX(-.28).translate(0,1.09,-.2),metal,rng,.25);
+  return merge([base,pie,tubo,ocular]);
+}
+
+/* mástil con banderín verde */
+export function geoBandera(){
+  const rng=rngOf(24);
+  return merge([paint(new THREE.CylinderGeometry(.04,.05,3.4,6).translate(0,1.7,0),col(0xe8e2d0),rng,.2),
+    paint(new THREE.SphereGeometry(.09,6,4).translate(0,3.45,0),col(0xffb703),rng,.1),
+    box(.9,.55,.02,.47,3.05,0,col(0x3b7a4a),rng)]);
+}
+
 /* hito de año: poste alto con un cartel que siempre mira a la cámara (se lee desde lejos) */
 export function crearHitoAnio(titulo,sub,mat){
   const grp=new THREE.Group(),rng=rngOf(16);

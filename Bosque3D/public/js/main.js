@@ -7,7 +7,7 @@ import {setNoche,setLluvia,setCerca,sonidoActivo,step} from './sonido.js';
 import {crearHumo} from './ambiente.js';
 import {crearFauna} from './fauna.js';
 import {crearClima} from './clima.js';
-import {geoBanca,geoTronco,geoFogata,geoMirador,geoOrilla,geoMuelle,geoFarol,crearHitoAnio} from './descanso.js';
+import {geoBanca,geoTronco,geoFogata,geoMirador,geoOrilla,geoMuelle,geoFarol,geoTelescopio,geoBandera,crearHitoAnio} from './descanso.js';
 import {generarSendero} from './trazado.js';
 import {mesesDe,dibujarCronologia} from './cronologia.js';
 import {crearMapa} from './mapa.js';
@@ -410,8 +410,21 @@ function build(plants){
   // mirador en la colina: plataforma con banca y la cronología de tu bosque
   {const cx0=BOX.cx-MIR.x,cz0=BOX.cz-MIR.z,dl=Math.hypot(cx0,cz0),ux=-cx0/dl,uz=-cz0/dl;   // u: de la zona hacia el mirador
    const dk=new THREE.Mesh(geoMirador(),plainMat);dk.position.set(MIR.x,MIR.y,MIR.z);dk.receiveShadow=true;dk.castShadow=true;world.add(dk);
-   const bx=MIR.x+ux*2.6,bz=MIR.z+uz*2.6;mueble(gBanca,bx,bz,Math.atan2(-ux,-uz));
-   sentar(bx,bz,-ux,-uz,'Mirador','Desde acá se ve todo tu bosque: cada color del sendero es un año.');
+   // la plataforma tiene la parte de arriba a +0,2 sobre MIR.y; f = hacia el bosque, p = al costado
+   const fx=-ux,fz=-uz,px0=-uz,pz0=ux,dk0=.2,infoM='Desde acá se ve todo tu bosque: cada color del sendero es un año.';
+   const banco=(x,z,dx,dz)=>{mueble(gBanca,x,z,Math.atan2(dx,dz),dk0);sentar(x,z,dx,dz,'Mirador',infoM);};
+   // dos bancos pegados a la baranda del frente, mirando al bosque, con el telescopio en el medio
+   for(const sg of[-1,1])banco(MIR.x+fx*3.7+px0*sg*2.4,MIR.z+fz*3.7+pz0*sg*2.4,fx,fz);
+   mueble(geoTelescopio(),MIR.x+fx*3.7,MIR.z+fz*3.7,Math.atan2(fx,fz),dk0);
+   // uno en el costado, mirando hacia afuera, y otro atrás, mirando al bosque
+   banco(MIR.x-px0*3.7,MIR.z-pz0*3.7,-px0,-pz0);
+   banco(MIR.x-fx*3.6,MIR.z-fz*3.6,fx,fz);
+   // farolitos en tres esquinas (se prenden de noche) y un mástil con banderín en la cuarta
+   {const L=[],cab=[];
+    for(const [a,b] of[[1,1],[-1,1],[-1,-1]]){const x=MIR.x+px0*a*4+fx*b*4,z=MIR.z+pz0*a*4+fz*b*4;L.push({x,y:MIR.y+dk0,z,s:1,ry:0});cab.push({x,y:MIR.y+dk0+2.2,z,s:1,ry:0});}
+    instanced(geoFarol(),plainMat,L,true);
+    const lm=instanced(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0xffe3a0}),cab,false);lm.material.userData.own=true;lanterns.push(lm);
+    mueble(geoBandera(),MIR.x+px0*4+fx*-4,MIR.z+pz0*4+fz*-4,0,dk0);}
    addSign('Mirador','Tus años, vistos desde arriba',MIR.x-uz*2.8,MIR.z+ux*2.8,Math.atan2(-ux,-uz));
    // cartel grande con la cronología, al costado de la plataforma y mirando hacia ella
    const px=-uz,pz=ux,meses=mesesDe(plants),cv=document.createElement('canvas');cv.width=1024;cv.height=576;
@@ -476,6 +489,13 @@ function build(plants){
         else if(t===3)poner(ra()<.5?'Clover_1':'Clover_2',x,z,.4+ra()*.2);else poner(elige(pastos),x,z,.3+ra()*.2);
       }
     }
+    // jardín alrededor de la plataforma del mirador (sin tapar el cartel grande, que está del lado +p)
+    {const mx=BOX.cx-MIR.x,mz=BOX.cz-MIR.z,ml=Math.hypot(mx,mz)||1,mpx=mz/ml,mpz=-mx/ml,ac=['Flower_3_Group','Flower_3_Single','Flower_4_Single','Bush_Common_Flowers','Fern_1','Clover_1'];
+     for(let k=0;k<30;k++){
+       const a=ra()*6.283,dx=Math.cos(a),dz=Math.sin(a);if(dx*mpx+dz*mpz>.7)continue;
+       const rr=5.6+ra()*2.6,x=MIR.x+dx*rr,z=MIR.z+dz*rr,n=ac[k%ac.length];
+       poner(n,x,z,n==='Bush_Common_Flowers'?.4+ra()*.2:n==='Fern_1'?.09+ra()*.04:.22+ra()*.14);
+     }}
     // piedras alrededor de cada fogata
     for(const r of restInfo)for(let k=0;k<10;k++){const a=k/10*6.283+ra()*.4,rr=.85+ra()*.25;poner(elige(guij),r.fx+Math.cos(a)*rr,r.fz+Math.sin(a)*rr,.7+ra()*.4);}
     // al pie de cada cartel y de cada poste de año: guijarros, una flor y pasto
