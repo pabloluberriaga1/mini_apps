@@ -78,6 +78,8 @@ function matAsset(m,nombre){
   matCache.set(k,x);return x;
 }
 
+/* el sendero se dibuja un poco "por delante" del terreno para que las lomas no lo tapen */
+const pathMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const world=new THREE.Group();scene.add(world);
 
 /* ================= mundo ================= */
@@ -294,10 +296,10 @@ function build(plants){
       if(i){const q=(i-1)*2,w=i*2;pi.push(q,w,q+1,q+1,w,w+1);}
     }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pv,3));g.setAttribute('color',new THREE.Float32BufferAttribute(pc,3));g.setIndex(pi);g.computeVertexNormals();
-    const m=new THREE.Mesh(g,plainMat);m.receiveShadow=true;world.add(m);
+    const m=new THREE.Mesh(g,pathMat);m.receiveShadow=true;world.add(m);
   };
-  tira(-W_CAMINO,W_CAMINO,.05,(i,o)=>c.setHSL(SUELO.sendero.h,SUELO.sendero.s,SUELO.sendero.l+(i%2?.035:-.01)+(rng()-.5)*.03).clone());   // adoquines: franjas alternadas
-  for(const [a,b] of[[-W_CAMINO-.34,-W_CAMINO],[W_CAMINO,W_CAMINO+.34]])
+  tira(-W_CAMINO,W_CAMINO,.05,(i,o)=>c.setHSL(.1+(rng()-.5)*.012,.5,.38+(i%2?.02:-.015)+(rng()-.5)*.05).clone());   // sendero de tierra
+  for(const [a,b] of[[-W_CAMINO-.2,-W_CAMINO],[W_CAMINO,W_CAMINO+.2]])
     tira(a,b,.14,i=>c.setHSL(hueAnio(yearAt(i*.5)),.55,.5+(i%4<2?.04:0)).clone());
   // faroles a los costados (la luz se prende de noche)
   {const L=[],cabezas=[];
