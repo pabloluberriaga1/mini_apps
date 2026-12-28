@@ -5,7 +5,15 @@ bosque.json
 
 # Caché local de firebase-tools
 .firebase/
-modelos/
+# de modelos/ solo se suben los 3D originales (con Git LFS) y el script que los optimiza
+modelos/*
+!modelos/arboles/
+modelos/arboles/*
+!modelos/arboles/3d/
+!modelos/arboles/3d_optimizados/
+modelos/arboles/3d_optimizados/*
+!modelos/arboles/3d_optimizados/optimizar_3d.py
+__pycache__/
 # Logs
 firebase-debug.log*
 

@@ -9,13 +9,13 @@ export const REDUCE=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const NIVELES={
   alta:{aa:true, prMax:1.25,sombras:true, sombraTam:1024,sombraRadio:32,
         terrenoSeg:170,fondo:800,relleno:260,pasto:14000,flores:200,piedras:140,luciernagas:180,hojas:140,
-        aves:12,mariposas:36,lluvia:700,luces:2,humo:90},
+        cerca:220,cercaRadio:50,aves:12,mariposas:36,lluvia:700,luces:2,humo:90},
   media:{aa:true,prMax:2,   sombras:true, sombraTam:1024,sombraRadio:26,
         terrenoSeg:150,fondo:560,relleno:190,pasto:11000,flores:150,piedras:100,luciernagas:140,hojas:100,
-        aves:8, mariposas:24,lluvia:450,luces:0,humo:60},
+        cerca:130,cercaRadio:42,aves:8, mariposas:24,lluvia:450,luces:0,humo:60},
   baja:{aa:false,prMax:1,   sombras:false,sombraTam:1024,sombraRadio:32,
         terrenoSeg:110,fondo:380,relleno:120,pasto:9000, flores:90, piedras:70, luciernagas:90, hojas:70,
-        aves:5, mariposas:14,lluvia:250,luces:0,humo:30},
+        cerca:70,cercaRadio:34,aves:5, mariposas:14,lluvia:250,luces:0,humo:30},
 };
 const ORDEN=['alta','media','baja'];
 

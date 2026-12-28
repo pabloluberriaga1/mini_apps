@@ -62,7 +62,8 @@ button:focus-visible,label.btn:focus-within{outline:3px solid var(--acc);outline
   #stats{font-size:12.5px;padding:6px 10px;gap:8px}
   #stats b{font-size:15px}
   #quick{width:100%;justify-content:space-between}
-  #quick button{flex:1;justify-content:center;padding:10px 8px}
+  #quick button{flex:1 0 auto;min-width:64px;justify-content:center;padding:10px 4px;font-size:13px}
+  #quick button::before{display:none}
   #btns{left:12px;right:12px;width:auto;top:calc(112px + env(safe-area-inset-top));max-height:calc(100dvh - 130px)}
 }
 @media (pointer:coarse){
@@ -96,6 +97,25 @@ button:focus-visible,label.btn:focus-within{outline:3px solid var(--acc);outline
 #cron .box{background:#fff8ea;border-radius:24px;padding:14px;max-width:980px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3);display:grid;gap:10px;justify-items:center}
 #cron canvas{width:100%;height:auto;border-radius:14px}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 52%,rgba(48,22,6,.34) 100%),linear-gradient(rgba(255,170,90,.07),rgba(255,170,90,.07))}
+.cielo #cross,.cielo #info,.cielo #hint,.cielo #map,.cielo #help{display:none!important}
+.volando #help{display:none!important}
+#carga{position:fixed;left:50%;top:calc(120px + env(safe-area-inset-top));transform:translateX(-50%);white-space:nowrap;background:rgba(22,50,32,.85);color:#fff;border-radius:12px;padding:6px 14px;font-weight:800;font-size:14px;z-index:6;pointer-events:none}
+#bSee{display:none}
+body.demo #bSee,body.ver-arboles #bSee{display:inline-flex}
+#bWrapMir{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));white-space:nowrap;background:#c8f560;color:#163220;z-index:3}
+body.mirador:not(.cielo):not(.volando):not(.photo):not(.ambient) #bWrapMir{display:block}
+@media (max-width:560px){#bWrapMir{bottom:calc(250px + env(safe-area-inset-bottom))}}
+#wBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;gap:8px;justify-content:center;width:max-content;max-width:96vw;flex-wrap:wrap;z-index:8}
+.wrapped #wBar{display:flex}
+#wBar select{font:800 15px Nunito,sans-serif;border:0;border-radius:14px;padding:8px 10px;background:#eef6e8;color:var(--ink);min-height:44px}
+.wrapped #top,.wrapped #cross,.wrapped #info,.wrapped #map,.wrapped #tlbox,.wrapped #hint,.wrapped #help,.wrapped #joy,.wrapped #tuto,.wrapped #bWrapMir{display:none!important}
+#visor{position:fixed;inset:0;display:none;place-items:center;background:rgba(22,50,32,.55);z-index:6;padding:12px}
+#visor.show{display:grid}
+#visor .box{background:#fff8ea;border-radius:24px;padding:14px;width:min(560px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3);display:grid;gap:8px}
+#visor .fila{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#visor select{flex:1;min-width:0;font:800 15px Nunito,sans-serif;border:0;border-radius:14px;padding:8px 10px;background:#eef6e8;color:var(--ink);min-height:44px}
+#visor canvas{width:100%;height:min(56vh,520px);border-radius:16px;background:linear-gradient(#cfe6ef,#e8f3e2);touch-action:none;cursor:grab}
+#vInfo{text-align:center;font-size:13px;color:#456}
 #aExit{position:fixed;right:14px;bottom:14px;display:none;opacity:.35;z-index:5}
 #aExit:hover,#aExit:focus-visible{opacity:1}
 .ambient #aExit{display:block}
@@ -115,7 +135,10 @@ button,label.btn{border-radius:16px}
   <span class="sp"></span>
   <div id="quick">
     <button id="bAuto" data-ico="🚶" title="Recorre el sendero solo">Paseo</button>
+    <button id="bSky" data-ico="🦅" title="Ver todo tu bosque desde arriba">Cielo</button>
     <button id="bView" data-ico="⛰" title="Ver todo el bosque desde arriba">Mirador</button>
+    <button id="bFly" data-ico="🕊" title="Volar sobre tu bosque">Volar</button>
+    <button id="bSee" data-ico="🔍" title="Elegir un árbol y verlo de cerca">Ver árbol</button>
     <button id="bEvol" data-ico="⏳" hidden>Evolución ▶</button>
     <button id="bMenu" aria-expanded="false" aria-controls="btns" data-ico="☰">Menú</button>
   </div>
@@ -129,6 +152,7 @@ button,label.btn{border-radius:16px}
     </div>
     <h4>Tu bosque</h4>
     <div class="g">
+      <button id="bWrap" data-ico="🎁" data-close>Wrapped</button>
       <button id="bSum" data-ico="📋" data-close>Resumen</button>
       <button id="bCron" data-ico="📈" data-close>Cronología</button>
       <button id="bPhoto" data-ico="📷" data-close>Sacar foto</button>
@@ -142,13 +166,22 @@ button,label.btn{border-radius:16px}
     <div class="g uno"><button id="bQ" data-ico="⚙"></button></div>
   </div>
 </div>
+<div id="visor" role="dialog" aria-label="Ver árbol"><div class="box">
+  <div class="fila"><button id="vAnt" aria-label="Anterior">◀</button><select id="vSel" aria-label="Elegir árbol"></select><button id="vSig" aria-label="Siguiente">▶</button></div>
+  <canvas id="vCv"></canvas>
+  <div id="vInfo"></div>
+  <div class="fila"><label class="btn">Abrir un .glb de mi compu<input id="vFile" type="file" accept=".glb,.gltf" hidden></label><button id="vX" class="on">Cerrar</button></div>
+</div></div>
 <div id="info"></div>
+<div id="carga" hidden></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="help">Click para mirar · WASD camina · Shift corre · E sentarte · H oculta la interfaz · Esc suelta el mouse</div>
 <canvas id="map" width="300" height="300" aria-label="Mapa del bosque"></canvas>
 <div id="tlbox"><span id="tll">Línea de tiempo</span><input id="tl" type="range" min="0" max="1000" value="0" aria-label="Línea de tiempo"></div>
 <button id="hint" hidden></button>
 <div id="tuto"></div>
+<button id="bWrapMir">🎁 Ver tu Wrapped</button>
+<div id="wBar" role="toolbar" aria-label="Tu Bosque Wrapped"><button id="wAnt" aria-label="Anterior">◀</button><button id="wSig" aria-label="Siguiente">▶</button><select id="wAnio" aria-label="Año"></select><button id="wSave">Guardar imagen</button><button id="wX" class="on">Cerrar</button></div>
 <div id="sum"><div class="box" id="sumBox"></div></div>
 <div id="cron"><div class="box"><canvas id="cronCv" width="1024" height="576"></canvas><button id="cronX" class="on">Cerrar</button></div></div>
 <div id="photobar"><button id="pShot" class="on">Capturar</button><button id="pExit">Salir</button></div>
@@ -188,6 +221,16 @@ button,label.btn{border-radius:16px}
   </div>
 </div>
 
+<script>
+// abierto con doble clic (file://) el navegador bloquea el código: avisar en vez de quedar "Cargando…"
+if(location.protocol==='file:'){
+  document.getElementById('stats').textContent='No se puede abrir con doble clic';
+  document.getElementById('err').textContent='Abrí la app desde un servidor: en la carpeta public ejecutá "python -m http.server 8000" y entrá a http://localhost:8000';
+}
+// si el navegador o la red bloquean la biblioteca 3D, avisar en vez de quedar "Cargando…"
+addEventListener('load',()=>{if(!window.THREE){document.getElementById('stats').textContent='No se pudo cargar';
+  document.getElementById('err').textContent='No se pudo descargar la biblioteca 3D. Revisá la conexión o el bloqueador de anuncios y recargá.';}});
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script type="module" src="js/main.js"></script>

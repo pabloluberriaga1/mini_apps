@@ -51,6 +51,18 @@ La página es `public/index.html` y el código está en `public/js/` (módulos E
 | `arboles.js` | Formas de árbol y `paletteOf()` (forma y color según el nombre de la especie, en inglés o castellano). |
 | `descanso.js`, `fauna.js`, `clima.js`, `ambiente.js`, `sonido.js` | Fogatas, bancas, animales, clima, humo y sonido. |
 | `mapa.js`, `cronologia.js`, `resumen.js` | Minimapa, cronología y resumen. |
-| `catalogo.js` + `catalogo.json` | Modelos `.glb` opcionales por especie y colores del suelo. |
+| `catalogo.js` + `catalogo.json` | Modelos 3D por especie (`public/assets/arboles/`) y colores del suelo. |
 
 La altura de cada árbol sigue los minutos de la sesión (escala logarítmica).
+
+## Modelos 3D de los árboles
+
+1. Guardar el modelo en `modelos/arboles/3d/` con el ID de la especie como nombre (por ejemplo `54.glb`).
+2. Ejecutar `python agregar_arboles.py`: lo renombra, lo optimiza, genera la copia web y lo agrega a `public/catalogo.json`.
+3. Verlo con el botón **Ver árbol** del bosque de ejemplo (o abriendo la app con `?arboles` en la dirección).
+
+Requiere `npm install -g @gltf-transform/cli`. Los nombres en español salen de `nombres_es.json`.
+
+En el bosque se dibujan en detalle los árboles más cercanos (la cantidad depende de la calidad) y el resto con una foto de su modelo
+(`impostores.js`). El botón **Desde el cielo** muestra todo el bosque, con los años marcados y la evolución. En el mirador, **Volar** permite recorrerlo desde el aire.
+Las especies sin modelo usan el árbol procedural.
